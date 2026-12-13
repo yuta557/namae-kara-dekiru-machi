@@ -154,7 +154,7 @@ select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .iform{display:grid;gap:10px;align-content:center}
 .ifl{display:grid;gap:4px}.ifl span{font-size:12px;font-weight:700;color:#1f4258}
 .ifl b{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:12px;background:#fff;border:1.5px solid #9ccbe6;font-size:22px;font-weight:800}
-.ity i{font-style:normal;display:inline-block;opacity:0}.car{display:inline-block;width:2px;height:24px;margin-left:2px;background:#cf3b1f;animation:icar 1s steps(2) infinite}
+.ity i{font-style:normal;display:inline-block;opacity:0;max-width:0;overflow:hidden;vertical-align:bottom}.car{display:inline-block;width:2px;height:24px;margin-left:2px;background:#cf3b1f;animation:icar 1s steps(2) infinite}
 .ibd{opacity:0;font-size:18px!important}
 .ichips{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}
 .ichips li{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;background:#fff;border-radius:999px;padding:6px 14px 6px 6px;width:max-content;max-width:100%;box-shadow:0 4px 12px rgba(20,70,120,.10);opacity:0}
@@ -169,13 +169,13 @@ select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .play .k1{animation:ichip .5s cubic-bezier(.2,1.4,.4,1) 2.3s forwards}.play .k2{animation:ichip .5s cubic-bezier(.2,1.4,.4,1) 2.8s forwards}.play .k3{animation:ichip .5s cubic-bezier(.2,1.4,.4,1) 3.3s forwards}
 .play:not(.out) .k1b{animation:ichip .5s cubic-bezier(.2,1.4,.4,1) 2.65s forwards}.v2.play:not(.out) .k2{animation-delay:3s}.v2.play:not(.out) .k3{animation-delay:3.35s}
 .play .ipic{animation:irise .8s cubic-bezier(.2,1.2,.4,1) 3.8s forwards}
-@keyframes ishow{to{opacity:1}}@keyframes iin{to{opacity:1}}@keyframes icar{50%{opacity:0}}
+@keyframes ishow{to{opacity:1;max-width:5em}}@keyframes iin{to{opacity:1}}@keyframes icar{50%{opacity:0}}
 @keyframes ichip{from{opacity:0;transform:translateX(-14px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes irise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @keyframes ipop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
 @keyframes itw{0%{opacity:0}30%{opacity:1}70%{opacity:.5}100%{opacity:1}}
 @keyframes iwave{50%{transform:translateX(3px)}}
-@media (prefers-reduced-motion:reduce){.intro *{animation:none!important}.ity i,.ibd,.ichips li,.ipic{opacity:1!important}}
+@media (prefers-reduced-motion:reduce){.intro *{animation:none!important}.ity i,.ibd,.ichips li,.ipic{opacity:1!important}.ity i{max-width:5em!important}}
 @media(max-width:700px){.ist{grid-template-columns:1fr}.ichips{display:flex;flex-wrap:wrap;gap:5px}.ichips li{font-size:12px;padding:3px 8px 3px 3px;gap:3px;letter-spacing:-.02em}.ichips b{min-width:22px;height:22px;font-size:12px;padding:0 5px}.isteps{grid-template-columns:1fr}.ipic{max-width:420px;justify-self:center}}
 
 .fig.pre{height:auto;min-height:var(--figh)}.fig.pre .intro{position:relative;min-height:inherit}
@@ -185,7 +185,7 @@ select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .ibd.i2{margin-left:auto;font-size:15px!important;opacity:0;color:#7a6f60}.v2 .car{order:0}
 .ipic{position:relative}.ipic #stage{pointer-events:none}
 /* the demo card first stands fully shown (.hold); before each start its fields fade out softly (.out), opacity only, so nothing moves */
-.hold .c1,.hold .c2,.hold .ibd,.hold .ichips li,.hold .ipic{opacity:1}.out .c1,.out .c2,.out .ibd,.out .ichips li,.out .ipic{animation:iout .35s ease forwards}@keyframes iout{from{opacity:1}to{opacity:0}}
+.hold .c1,.hold .c2,.hold .ibd,.hold .ichips li,.hold .ipic{opacity:1}.hold .c1,.hold .c2{max-width:5em}.out .c1,.out .c2,.out .ibd,.out .ichips li,.out .ipic{animation:iout .35s ease forwards}@keyframes iout{from{opacity:1;max-width:5em}to{opacity:0;max-width:5em}}
 /* the opening: a short picture story over the whole screen before the how-to (a tap or Enter anywhere but the button skips it); its 「まちをつくる」 button closes it and goes to the name field, and it closes by itself a little after the last scene; the page under it does not scroll */
 .opw{position:fixed;left:0;top:0;right:0;height:100vh;height:100dvh;z-index:10}html:has(#opw){overflow:hidden}.op{position:absolute;inset:0;cursor:pointer;background:#fbf3e6}.op canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .op:focus-visible{outline:3px solid #e9a23b;outline-offset:-3px}
