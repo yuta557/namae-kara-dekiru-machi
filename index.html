@@ -190,6 +190,8 @@ select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .opw{position:fixed;left:0;top:0;right:0;height:100vh;height:100dvh;z-index:10}html:has(#opw){overflow:hidden}.op{position:absolute;inset:0;cursor:pointer;background:#fbf3e6}.op canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .op:focus-visible{outline:3px solid #e9a23b;outline-offset:-3px}
 .ops{position:absolute;right:10px;top:10px;z-index:1;font-size:11px;font-weight:700;color:#6f6558;background:rgba(255,253,249,.82);border-radius:999px;padding:3px 10px;pointer-events:none;transition:opacity .4s}.op.end .ops{opacity:0}
+/* [opadapt] on a slow device the corner label becomes a 「スキップ」 pill (the tap still goes to the opening under it) */
+.op.slow .ops{display:inline-flex;align-items:center;gap:.3em;right:12px;top:12px;font-size:14px;font-weight:900;color:#2d2a24;background:#fffdf9;padding:7px 12px 7px 15px;box-shadow:0 2px 0 rgba(45,42,36,.16);animation:opsin .35s ease-out}.op.slow .ops svg{width:1em;height:1em}@keyframes opsin{from{opacity:0;transform:scale(.9)}}
 .octa{position:absolute;left:0;top:0;z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:.35em;white-space:nowrap;border:0;border-radius:999px;background:#d9573b;color:#fff;font:inherit;font-weight:900;letter-spacing:.04em;padding:0;box-shadow:0 .17em 0 #a9402a;visibility:hidden;opacity:0;cursor:pointer;transition:background .2s}
 .octa:hover{background:#c94c31}.octa:focus-visible{outline:3px solid #e9a23b;outline-offset:3px}.octa svg{width:1.05em;height:1.05em;flex:none;margin-left:-.15em}
 </style>
@@ -678,7 +680,7 @@ const soften=p=>({...p,r0:p.r[0],r:p.r.map(c=>{const h=hex(c),l=(.299*h[0]+.587*
 const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const shade=(c,k)=>mix(c,'#1a1430',k);
 const SKY={'朝':['#8ccbef','#ffe2c2'],'昼':['#45a7e6','#d2efff'],'夕方':['#574d9c','#e8a59c'],'夜':['#22407f','#6a88c6']};
-const GR={'春':'#9fd46f','夏':'#6cbb4e','秋':'#cbb55a','冬':'#eef3f6'};
+const GR={'春':'#9fd46f','夏':'#6cbb4e','秋':'#b2aa55'/* [groundlook] 秋: the lawn just turning (芝が色づき始めた頃), light golden olive, clearly not the beach's sand */,'冬':'#eef3f6'};
 const LEAF={'春':['#f590b5','#f397bb','#8fd16a','#7cc35a'],'夏':['#3f9e4d','#55b45a','#2f7d3a','#6cc05c'],'秋':['#e07b39','#d9a441','#c2452d','#e8a33b'],'冬':['#dfe8ee','#c4d3dd','#b4c6d2','#e9eef2']};
 const WATER=s=>s==='冬'?'#86bfe2':'#4aa6dd';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -1018,8 +1020,8 @@ function render3D(T,on,done){if(R3.ready)R3.make(T,on,done);else R3.pending=[T,o
     /* a landmark's tree: a group standing at its origin, H tall, its crown within rr*H of the trunk (drawn in a little if it would reach past the spot's own); the cherry's colour marks a cherry spot */
     WT.grp=(col,sd,H,rr,ctx='lm')=>{const k=kind(ctx,col==='#f38db3'),M=tmpl(k,sd|0),sy=H/M.H,sc=Math.min(sy,rr*H/M.R),g=cloneM(key(k,sd));
       g.scale.set(sc,sy,sc);g.rotation.y=(sd|0)*1.7;return g}}
-  /* ---- snow: in winter it lies on every surface that faces the sky and is open to it — roofs, flat roofs and their plant, sills, rails, wall tops, hoods, awnings, benches, car roofs, hedges, signs, lamp heads —
-     and not on walls or steep faces (it slides off), not under roofs, eaves, canopies or trees (a top-down height map of the town says what is sheltered), not on water, people, lit glass or the cleared roads */
+  /* ---- snow: in winter it lies on every surface that faces the sky and is open to it — roofs, flat roofs and their plant, sills, rails, wall tops, hoods, awnings, car roofs, hedges, signs, lamp heads —
+     and not on walls or steep faces (it slides off), not under roofs, eaves, canopies or trees (a top-down height map of the town says what is sheltered), not on water, people, benches, lit glass or the cleared roads */
   const SNOWU={uSnT:{value:null},uSnB:{value:null},uSnA:{value:0},uSnI:{value:new THREE.Matrix4()}},SNP=new WeakSet(),NOSN=new Map();let snowRT=null,snowCam=null,snowMat=null;
   const SNOWV='varying vec3 vSnW;varying float vSnN;';
   const patchSnow=m=>{if(SNP.has(m))return;SNP.add(m);
@@ -1038,7 +1040,7 @@ function render3D(T,on,done){if(R3.ready)R3.make(T,on,done);else R3.pending=[T,o
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.966,.985),sn);}`)};
     m.customProgramCacheKey=()=>'snow';m.needsUpdate=true};
   const snowOK=m=>m&&m.isMeshStandardMaterial&&!m.transparent&&!m.vertexColors&&!Object.prototype.hasOwnProperty.call(m,'onBeforeCompile')&&!(m.emissive&&m.emissive.getHex()!==0&&m.emissiveIntensity>0)
-    &&!['cdd3d8'].includes(m.color.getHexString())&&!(m.roughness<.12)/* glossy still water (a hot spring, a pool, a basin) melts it or takes it in */;
+    &&!['cdd3d8'].includes(m.color.getHexString())&&!(m.roughness<.12)/* glossy still water (a hot spring, a pool, a basin) melts it or takes it in */;/* a bench (seat, back, legs) is built in a group of its own that keeps no snow: benches are swept to be sat on. benchG(p) alone: at p's origin, unturned, for parts made in p and moved into it */const benchG=(p,x=0,y=0,z=0,ry=0)=>{const b=new THREE.Group();b.position.set(x,y,z);b.rotation.y=ry;b.userData.nosnow=1;p.add(b);return b};
   function applySnow(on,top){SNOWU.uSnA.value=on?1:0;if(!on)return;
     world.updateMatrixWorld(true);const meshes=[];world.traverse(o=>{if(o.isMesh)meshes.push(o)});
     /* what the animations move (cars, cabins, boats, birds, clouds, flags) is not a roof over anything */
@@ -1083,7 +1085,20 @@ function render3D(T,on,done){if(R3.ready)R3.make(T,on,done);else R3.pending=[T,o
   const MC=new Map();
   /* round things are drawn round: enough segments that a ball never shows its facets (small petals and leaves keep their light meshes) */
   const SPH=(r,w=32,h=16,...a)=>new THREE.SphereGeometry(r,w>=10?Math.max(w,24):w,w>=10?Math.max(h,16):h,...a);
-  const mat=(c,o={})=>{const k=c+JSON.stringify(o);let m=MC.get(k);if(!m){m=new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.85,metalness:0},o));MC.set(k,m)}return m};
+  const mat=(c,o={})=>{const k=c+JSON.stringify(o);let m=MC.get(k);if(!m){const {gnd:gk,...oo}=o;m=new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.85,metalness:0},oo));if(gk)gnd(m,gk);MC.set(k,m)}return m};
+  /* [groundlook] the lawn's ground (and the snow over it): soft patches of colour across the island, as in the mixed static grass of a model railway's turf (several shades of fibre laid together),
+     from value noise in the island's own coordinates, so a patch runs on over the seams between cells; a material gets it from its options (gnd: variant and season), the autumn lawn a scatter of fallen-leaf russet */
+  const GLP={'春':{t:[.16,.09,-.12],s:.1},'夏':{t:[.16,.1,-.13],s:.1},'秋':{t:[.05,.09,.03],s:.07,lw:[.15,.6]},'冬':{t:[.1,.08,.04],s:.03}};
+  const gnd=(m,k)=>{const v=+k[0],P=GLP[k[1]],L=c=>{const q=new THREE.Color(c);return 'vec3('+[q.r,q.g,q.b].map(x=>x.toFixed(4)).join(',')+')'},ob=m.onBeforeCompile,ok=m.customProgramCacheKey;
+    m.onBeforeCompile=(sh,r)=>{ob.call(m,sh,r);
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=transformed;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGP;\nfloat gnH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gnV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gnH(i),gnH(i+vec2(1,0)),f.x),mix(gnH(i+vec2(0,1)),gnH(i+vec2(1,1)),f.x),f.y);}')
+        .replace('#include <color_fragment>','#include <color_fragment>\n{vec2 p=vGP.xz;float a=gnV(p*.55+vec2(3.7,1.3)),b=gnV(p*1.6+vec2(-11.3,4.1)),c=gnV(p*4.8+vec2(5.1,-2.7)),t=clamp((a*.62+b*.38-.5)*3.2,-1.,1.);'
+          +'vec3 col=diffuseColor.rgb*(1.+t*vec3('+P.t.join(',')+')+(c-.5)*'+P.s+');'
+          /* 秋: fallen leaves, a soft russet wash in drifts */
+          +(P.lw?'col=mix(col,'+L('#a85a30')+','+P.lw[0].toFixed(2)+'*smoothstep('+P.lw[1].toFixed(2)+','+(P.lw[1]+.35).toFixed(2)+',gnV(p*2.6+vec2(9.1,2.3))));':'')
+          +'diffuseColor.rgb=col;}')};
+    m.customProgramCacheKey=()=>ok.call(m)+'|gnd'+k};
   /* the shared clipped hedge (after the hedge design sheet): a row of chunky clipped blocks, each a box with softly rounded edges and a gently faceted, uneven surface, in fresh greens a little lighter on top, a crease between blocks; style 'round' makes a row of overlapping round bushes instead; with flowers, small five-petalled white and pink blooms are tucked in. Geometry is cached by size and style, so many hedges cost one build each */
   /* the shared flower planter (after the planter sheets): the planter low-poly — a white box (or round / oval tub) with chamfered edges, a slightly inset foot and a rim, or a slatted wooden trough on legs — and the flowers soft: round tulip cups with three petal tips, smooth stems and broad smooth leaves, in pink, yellow and white over a green bed; winter leaves the bed under snow. One build per size and shape */
   /* the featured flower bed (案3, after real sleeper raised beds: two courses of staggered timbers screwed at the corners, petunias spilling over the edge, lavender spikes; round beds edged with log posts): used where a bed should stand out; the plain white planter (bedM) stays the everyday one */
@@ -1803,13 +1818,21 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
       return c.e>=3?mtnFlat(c):g};
     /* low land at the sea gets a sandy shelf under the water; the swash sheet over it is lit like the flat beach so the two read as one surface */
     /* the lawn's top: each plot a shade lighter or darker than the next */
-    const capTone=(c,cc)=>{const hv=((c.i*73856093^c.j*19349663)>>>0)%3;return c.t==='grass'||c.fld||c.t==='field'||(LG(c)&&(c.g0||'grass')==='grass')?mix(cc,hv===0?'#fff6d8':'#24361d',hv===1?.035:hv===2?.05:.04):cc};
+    /* the lawn's top: each plot a shade lighter or darker than the next ([groundlook] only a third of the step now: the shader's patches do the work, so the cells' seams no longer read as a checkerboard) */
+    const capTone=(c,cc)=>{const hv=((c.i*73856093^c.j*19349663)>>>0)%3;return c.t==='grass'||c.fld||c.t==='field'||(LG(c)&&(c.g0||'grass')==='grass')?mix(cc,hv===0?'#fff6d8':'#24361d',.3*(hv===1?.035:hv===2?.05:.04)):cc};
+    /* [groundlook] the material options of the lawn's ground (a plot of grass, a landmark's lawn of grass): its shader's variant and season */
+    /* [groundlook] a plot's top slab: on a side where the next plot's top lies at the same height, the top edge of the slab's side face is let down 2 mm under that top,
+       so the side face never shows as a thin dark line along the seam between two plots (the faces stay in their planes) */
+    const seamCap=(c,w,h,d,NT)=>{const g=new THREE.BoxGeometry(w,h,d),P=g.attributes.position;[[0,1,0],[4,-1,0],[16,0,1],[20,0,-1]].forEach(([s,a,b])=>{const n=C[c.i+a]?.[c.j+b];
+        if(!n||isW(n)||n.wet||n.bsn||MSET.has(n)||n.t==='bridge'||Math.abs(topY(n)-topY(c))>.001||n.o?.k==='lm'&&LFL[n.o.ref.lm]||NT&&(a&&a===NT[0]||b&&b===NT[1]))return;
+        for(let k=s;k<s+4;k++)if(P.getY(k)>0)P.setY(k,P.getY(k)-.002)});return g};
+    const GK={gnd:'5'+T.season},GO=c=>c.t==='grass'||LG(c)&&(c.g0||'grass')==='grass'?GK:{};
     /* the ground's own colour at a spot (the plot's colour and tone, snow in winter), and a landmark's lawn laid as one slab per plot in it, so a lawn reads as the ground round it:
        x,y,z,f the landmark's centre and turn, u0..u1 x v0..v1 the lawn in its frame (+v toward the street), h its height */
     const lawnAt=(X,Z)=>{const q=C[Math.floor(X+N/2)]?.[Math.floor(Z+N/2)];return q?capTone(q,capC(q)):capC({t:'grass',e:1})},
       lawnSlab=(x,y,z,f,u0,u1,v0,v1,h)=>{const cf=Math.round(Math.cos(f)),sf=Math.round(Math.sin(f)),P=(u,v)=>[x+u*cf+v*sf,z-u*sf+v*cf],[a0,b0]=P(u0,v0),[a1,b1]=P(u1,v1),
           X0=Math.min(a0,a1),X1=Math.max(a0,a1),Z0=Math.min(b0,b1),Z1=Math.max(b0,b1),cut=(p,q)=>{const s=[p];for(let k=Math.floor(p+N/2)+1;k-N/2<q-1e-6;k++)s.push(k-N/2);s.push(q);return s},xs=cut(X0,X1),zs=cut(Z0,Z1);
-        for(let i=0;i+1<xs.length;i++)for(let j=0;j+1<zs.length;j++){const xc=(xs[i]+xs[i+1])/2,zc=(zs[j]+zs[j+1])/2;box(xs[i+1]-xs[i],h,zs[j+1]-zs[j],xc,y,zc,lawnAt(xc,zc),{},0,false)}};
+        for(let i=0;i+1<xs.length;i++)for(let j=0;j+1<zs.length;j++){const xc=(xs[i]+xs[i+1])/2,zc=(zs[j]+zs[j+1])/2;box(xs[i+1]-xs[i],h,zs[j+1]-zs[j],xc,y,zc,lawnAt(xc,zc),GO(C[Math.floor(xc+N/2)]?.[Math.floor(zc+N/2)]||{t:'grass'}),0,false)}};
     const lowL=n=>n&&!isW(n)&&n.t!=='bridge'&&topY(n)<=WY+.15,upN=g=>g.setAttribute('normal',new THREE.Float32BufferAttribute(Array(g.attributes.position.count).fill([0,1,0]).flat(),3));
     /* the cells where a landmark's way in meets a drop to its street: the landmark's own front cells, or the last cells of its forecourt path; each gives the landmark's centre so the flights meet on its axis */
     /* landmark grounds: each landmark's way in (its footpath or driveway), the stretch of pavement it crosses, and the dropped kerbs of a driveway */
@@ -2242,8 +2265,8 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
       /* turf rolls over the edge of a hill step: one lip along the whole bank (each piece meets the next end to end, set 2.5 mm along so the joint is off the cell's edge); against a stone wall's end it stops inside the wall, at a stair notch
          at the notch's edge; elsewhere it runs on a centimetre, round the corner */
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{if(!turfAt(c,a,b))return;const en=s=>{const m=C[c.i+(a?0:s)]?.[c.j+(a?s:0)];return !m?.01:turfAt(m,a,b)&&Math.abs(topY(m)-ty)<.005?s*.0025:nbOf(m,a,b)?0:wallAt(m,a,b)?-.0015:.01},e0=en(-1),e1=en(1),tl=1+e0+e1,ts=(e1-e0)/2;
-        box(a?.05:tl,.106,a?tl:.05,x0+a*.505+(a?0:ts),ty-.11,z0+b*.505+(a?ts:0),mix(cc,'#3f6b35',.18),{},0,false)});
-      /* the ground the water cuts into is drawn with the water; under a landmark that stands level with it the ground stops short by its paving's thickness */if(!c.wet)box(gw,.08-(c.o?.k==='lm'&&LFL[c.o.ref.lm]||0),gd,gx,ty-.08,gz,c.fld&&!nemoB()?(winter?'#93a374':'#86b84a'):capTone(c,cc),{},false);
+        box(a?.05:tl,.106,a?tl:.05,x0+a*.505+(a?0:ts),ty-.11,z0+b*.505+(a?ts:0),mix(cc,'#3f6b35',.18),GO(c),0,false)});
+      /* the ground the water cuts into is drawn with the water; under a landmark that stands level with it the ground stops short by its paving's thickness */if(!c.wet){const h=.08-(c.o?.k==='lm'&&LFL[c.o.ref.lm]||0),col=c.fld&&!nemoB()?(winter?'#93a374':'#86b84a'):capTone(c,cc);put(TR(seamCap(c,gw,h,gd,NT),gx,ty-.08+h/2,gz),col,GO(c));}
       if(c.t==='road'){if(c.dir!=='x'){const al=c.dir==='i';if(!c.rail)box(al?.3:.05,.007,al?.05:.3,x0,ty-.003,z0,'#fbfaf5',{},0,false);
           /* wide pavements along both kerbs (on a level crossing the crossing's deck lays them, stopping short of the track) */if(!c.rail)[-1,1].forEach(s=>lgPave(c,al,s,x0,ty,z0));
           /* [xing2] a stop line (一時停止) across the entering lane on each approach to a level crossing */if(!c.rail)(al?[[1,0],[-1,0]]:[[0,1],[0,-1]]).forEach(([a,b])=>{const m=C[c.i+a]?.[c.j+b];if(!m||m.t!=='road'||!m.rail||Math.abs(topY(m)-ty)>.01)return;box(a?.025:.34,.007,a?.34:.025,x0+a*.44+b*.19,ty-.003,z0+b*.44-a*.19,'#fbfaf5',{},0,false)})}
@@ -2449,7 +2472,7 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
       const waterCol=dd=>{const k=.45*SS(dd,0,.03)+.55*SS(dd,.03,D*WCO.core);return [lc(WS,WD,k),winter?.88+.08*k:.55+.3*k]};
       const B=deepBasin({THREE,x0:X0,z0:Z0,x1:X1,z1:Z1,res:big?40:56,gy,wy,hAt,bankCol,waterCol,
         skirt:(x,z,nx,nz)=>{const n=C[Math.floor(x+nx*.5+N/2)]?.[Math.floor(z+nz*.5+N/2)];return !n||isW(n)||topY(n)<gy-.01?gy-.4:null}});
-      put(B.flat,lawn,{},false);if(B.skirt)put(B.skirt,'#8d603f',{side:THREE.DoubleSide},false);
+      put(B.flat,lawn,GK,false);if(B.skirt)put(B.skirt,'#8d603f',{side:THREE.DoubleSide},false);
       if(B.bank.index.count){const bm=new THREE.Mesh(B.bank,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}));bm.receiveShadow=true;world.add(bm)}
       /* the water is drawn a touch toward the eye, so it never flickers against the bank or the lawn where they meet; at night it keeps a faint glow of its own colour */
       const wmM=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,roughness:winter?.35:.08,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
@@ -2501,7 +2524,7 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
           if(prev&&ok&&prev.ok){const y=gy+.003;pv.push(prev.a[0],y,prev.a[1],a[0],y,a[1],prev.b[0],y,prev.b[1],prev.b[0],y,prev.b[1],a[0],y,a[1],b[0],y,b[1])}prev={a,b,ok}}
         if(pv.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pv,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Array(pv.length/3).fill([0,1,0]).flat(),3));put(g,pc,{side:THREE.DoubleSide},false)}
         [tp+2.2,tp-2.0].forEach(t=>{const [x,z]=shoreP(t,BW+.21+PB);if(!inR(x,z,.08)||hAt(x,z)<gy-.001)return;const a=Math.atan2(cz-z,cx-x),ry2=Math.atan2(-Math.cos(a),-Math.sin(a));
-          box(.15,.012,.05,x,gy+.04,z,'#a47e54',{},ry2);box(.15,.04,.01,x-Math.cos(a)*.025,gy+.055,z-Math.sin(a)*.025,'#a47e54',{},ry2);[-1,1].forEach(e=>box(.012,.04,.045,x-Math.sin(a)*e*.06,gy,z+Math.cos(a)*e*.06,'#5b4a3c',{},ry2))})}
+          /* meshes of their own (not the world's colour batches) so the bench can keep no snow */const b=benchG(world),bx=(w,h,d,px,py,pz,c)=>{const m=new THREE.Mesh(TR(new THREE.BoxGeometry(w,h,d),px,py+h/2,pz,ry2),mat(c));m.castShadow=m.receiveShadow=true;b.add(m)};bx(.15,.012,.05,x,gy+.04,z,'#a47e54');bx(.15,.04,.01,x-Math.cos(a)*.025,gy+.055,z-Math.sin(a)*.025,'#a47e54');[-1,1].forEach(e=>bx(.012,.04,.045,x-Math.sin(a)*e*.06,gy,z+Math.cos(a)*e*.06,'#5b4a3c'))})}
       };
     yield;if(L.pond)BASIN(L.pond);
     /* ---- 滝: a pond on the summit pours over a stone lip as a glassy sheet into a deep pool on the lawn below; frozen in winter ---- */
@@ -2541,7 +2564,7 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
       const M=24,WFB=.16,DMX=.13,earth='#8d603f';
       const gcol=new THREE.Color(),dirt=new THREE.Color(earth),tc=new THREE.Color();
       /* the ground's material: a per-vertex wetness (wet) gives a faint sheen (roughness no lower than .72) to the damp band at the waterline, and only where the ground is nearly level: the sloped banks of the deepened pond and pool stay matte like the lawn (in winter a dull frosted glaze) */
-      const gMat=mat('#ffffff',{vertexColors:true,flatShading:false,side:THREE.DoubleSide}).clone();gMat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float wet;varying float vWet;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWet=wet*smoothstep(.8,.96,normalize(objectNormal).y);');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vWet;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,'+(ICE?'.85':'.72')+',clamp(vWet,0.0,1.0));')};gMat.customProgramCacheKey=()=>'gWet'+(ICE?1:0);
+      const gMat=mat('#ffffff',{vertexColors:true,flatShading:false,side:THREE.DoubleSide}).clone();gMat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float wet;varying float vWet;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWet=wet*smoothstep(.8,.96,normalize(objectNormal).y);');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vWet;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,'+(ICE?'.85':'.72')+',clamp(vWet,0.0,1.0));')};gMat.customProgramCacheKey=()=>'gWet'+(ICE?1:0);gnd(gMat,GK.gnd);
       /* the ice: faint light streaks over a pale ground, tinted by the depth colours, along each level's flow line */
       const ftex=()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle='#e4eef0';g.fillRect(0,0,128,128);const q=rng(T.seed^0xf10e);g.strokeStyle='#ffffff';g.lineCap='round';
         for(let k=0;k<26;k++){const x=q()*128,y=q()*128;g.globalAlpha=.25+q()*.3;g.lineWidth=1+q()*1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+(q()-.5)*4,y+10+q()*22);g.stroke()}
@@ -3578,7 +3601,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         const glamp=(x,z,y0=GL)=>{B(.06,.045,.06,PC.lampC,x,y0-.004,z);add(new THREE.CylinderGeometry(.012,.015,.335,12),PC.lampC,x,y0+.04+.1675,z,{flatShading:false});/* a round post, its top (.375) 19 mm inside the globe */const b=add(new THREE.IcosahedronGeometry(.046,2),lit?winLit:'#fafafa',x,y0+.36+.042,z,lit?Object.assign({flatShading:true},emis):{flatShading:true,emissive:'#ffffff',emissiveIntensity:.4},false);if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(x,y0+.4,z);sp.scale.setScalar(.5);g.add(sp)}};
         glamp(-.7,-.06);glamp(-.02,.24,GP);glamp(.74,.14);
         /* wooden benches: slatted seat and back on dark legs */
-        const bench=(x,z,ry,y0)=>{const bg=new THREE.Group();bg.position.set(x,y0,z);bg.rotation.y=ry;g.add(bg);const pt=(w,h,d,c,px,py,pz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(px,py+h/2,pz);m.castShadow=true;m.receiveShadow=true;bg.add(m)};
+        const bench=(x,z,ry,y0)=>{const bg=benchG(g,x,y0,z,ry);const pt=(w,h,d,c,px,py,pz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(px,py+h/2,pz);m.castShadow=true;m.receiveShadow=true;bg.add(m)};
           [-1,1].forEach(e=>{pt(.016,.06,.05,PC.woodLeg,e*.095,0,.002);pt(.014,.07,.012,PC.wood,e*.095,.072,-.044)});
           [0,1].forEach(r=>pt(.25,.016,.031,PC.wood,0,.06,-.0145+r*.035));[0,1].forEach(r=>pt(.25,.03,.012,PC.wood,0,.08+r*.034,-.032))};
         bench(-.6,.4,0,GL);bench(.18,.02,0,GP);bench(.54,.46,0,GS);
@@ -3697,7 +3720,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         planter(-.27,.7,.15);planter(.28,.78,.15);planter(.62,.6,.15);
         const hedge=(px,pz,w,d)=>{B(w,.016,d,'#e3e1de',px,Y0,pz,{},false);B(w-.012,.05,d-.012,winter?'#eef2f5':SC.hedge,px,Y0+.016,pz)};
         hedge(-.78,.92,.3,.07);B(.2,.035,.05,'#c3c8cf',-.42,Y0,.95);hedge(-.26,.95,.1,.07);hedge(.27,.95,.1,.07)/* clear of the way out (|x|<.2) */;hedge(.93,.6,.07,.3);
-        [[.64,.93],[.62,.68]].forEach(([px,pz])=>{/* off the line from the doors to the street */B(.12,.012,.04,SC.bench,px,Y0+.03,pz,{},false);[-1,1].forEach(s=>B(.012,.03,.032,'#7a6a58',px+s*.045,Y0,pz,{},false))});
+        [[.64,.93],[.62,.68]].forEach(([px,pz])=>{/* off the line from the doors to the street */benchG(g).add(B(.12,.012,.04,SC.bench,px,Y0+.03,pz,{},false),...[-1,1].map(s=>B(.012,.03,.032,'#7a6a58',px+s*.045,Y0,pz,{},false)))});
         const ltree=(px,pz,h)=>{if(winter){const tm=WT.grp(null,Math.abs(Math.round(px*97+pz*31)),h*1.04,.29,'small');tm.position.set(px,Y0,pz);g.add(tm);return}CY(.018,.024,h*.42,6,SC.trunk,px,Y0,pz);const cr=add(new THREE.IcosahedronGeometry(h*.3,1),T.season==='秋'?'#e3a04a':SC.tree,px,Y0+h*.42+h*.3,pz,{flatShading:true});cr.scale.y=1.08};
         ltree(-.74,.52,.22);ltree(-.88,.68,.22);ltree(-.5,.9,.24);ltree(.42,.9,.24);ltree(.8,.76,.22);ltree(.9,.4,.22);ltree(-.9,-.6,.24);ltree(.86,-.75,.24);
               }
@@ -3736,7 +3759,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         const lant=(px,pz)=>{CY(.011,.016,.34,8,'#33373d',px,.064,pz);B(.05,.012,.05,'#33373d',px,.4,pz);B(.04,.05,.04,lit?winLit:'#f1ead8',px,.41,pz,lit?lampE:{});B(.056,.012,.056,'#33373d',px,.46,pz);CY(0,.03,.025,4,'#33373d',px,.472,pz);
           if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(px,.44,pz);sp.scale.setScalar(.4);g.add(sp)}};
         lant(-.42,.62);lant(.42,.62);lant(-.55,-.2);lant(.55,-.2);
-        const bench=(px,pz,ry)=>{const b=new THREE.Group();b.position.set(px,.064,pz);b.rotation.y=ry;g.add(b);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;b.add(m)};
+        const bench=(px,pz,ry)=>{const b=benchG(g,px,.064,pz,ry);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;b.add(m)};
           M(.2,.014,.055,'#b5824e',0,.05,0);M(.2,.04,.012,'#b5824e',0,.07,-.026);[-1,1].forEach(e=>M(.014,.05,.05,'#3a3d42',e*.08,0,0))};
         bench(-.65,.43,Math.PI/2);bench(.65,.43,-Math.PI/2)/* beside the side beds, facing the tower; its feet clear of the paving's joint lines */;
         [person(.2,.5,'#e07a5f',.8),person(-.25,.75,'#3d78b0',.8)].forEach(p=>p.position.y=.036)}
@@ -3757,7 +3780,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         {const sd=gu>0?1:-1;[-1,1].forEach(e=>B(.05,.2,.05,stone,gu+e*.23,.02,.9));const bx=gu+sd*.23;B(.012,.1,.012,woodD,bx+sd*.06,.02,.91,{},false);B(.012,.1,.012,woodD,bx+sd*.16,.02,.91,{},false);
           B(.13,.06,.012,'#f3eee2',bx+sd*.11,.12,.91,{},false);sign('見晴らし公園','#3f5d3a','#ffffff',.12,.05,bx+sd*.11,.15,.921)}
         /* a bench of slats on two iron ends, its back to py's -z, facing +z */
-        const bench=(px,pz,ry,py=.02)=>{const b=new THREE.Group();b.position.set(px,py,pz);b.rotation.y=ry;vg.add(b);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;b.add(m)};
+        const bench=(px,pz,ry,py=.02)=>{const b=benchG(vg,px,py,pz,ry);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;b.add(m)};
           M(.2,.014,.055,wood,0,.05,0);M(.2,.04,.012,wood,0,.07,-.026);[-1,1].forEach(e=>M(.014,.05,.05,iron,e*.08,0,0))};
         /* a railing: posts and two rails between two points of the view's frame, at height y; a run that meets another at a corner leaves that post to it (first/last: false),
            and the rails stop inside the end posts, so where runs meet nothing lies on anything else */
@@ -3788,7 +3811,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
                  4 cm short of the eaves (its edge rests on the roof, its top 12 mm deep under the finial), so the dark eaves, hips and finial still draw the roof against the white ground */
               [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>rod(sx+a*.2404,.31,sz+b*.2404,sx,.46,sz,.008,'#3e4643'));CY(.01,.017,.032,8,'#3e4643',sx,.448,sz);
               if(winter){rf.userData.nosnow=1;CY(0,.2*Math.SQRT2,.137,4,'#f1f4f7',sx,.329,sz,{},false).rotation.y=Math.PI/4}
-              B(.3,.02,.08,wood,sx,.08,sz-.12);[-1,1].forEach(e=>B(.02,.048,.06,woodD,sx+e*.12,.032,sz-.12));CY(.06,.06,.012,10,wood,sx,.1,sz+.04);CY(.014,.018,.07,6,woodD,sx,.032,sz+.04)});
+              benchG(g).add(B(.3,.02,.08,wood,sx,.08,sz-.12),...[-1,1].map(e=>B(.02,.048,.06,woodD,sx+e*.12,.032,sz-.12)));CY(.06,.06,.012,10,wood,sx,.1,sz+.04);CY(.014,.018,.07,6,woodD,sx,.032,sz+.04)});
             if(lit)inV(()=>{B(.03,.04,.03,winLit,sx,.24,sz,lampE,false);const sp=new THREE.Sprite(glowMat);sp.position.set(sx,.26,sz);sp.scale.setScalar(.35);g.add(sp)})}
           corner.forEach(([x,z],q)=>treeV(x,z,.46,q%2?maple():cherry()));edge.forEach(([x,z],q)=>treeV(x,z,.42,q%2?cherry():maple()));pick([[-.82,.1],[.82,.1]],.06).forEach(([x,z])=>lampV(x,z))}
         else if(V===2){/* after the terraces of hilltop parks with a view over the harbour (港の見える丘公園 展望台, Yokohama): pale stone paving, a low stone parapet with an iron railing along the edge,
@@ -3866,7 +3889,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           for(let r=0;r<4;r++){const rp=new THREE.Mesh(rG,new THREE.MeshBasicMaterial({color:lit?'#cfdcf2':'#ffffff',alphaMap:rA,transparent:true,depthWrite:false}));rp.position.y=.1232;rp.renderOrder=1;g.add(rp);
             anim.push(t=>{const f=((t*.00022)+r/4)%1;rp.scale.set(.27+f*.1,1,.27+f*.1);rp.material.opacity=.5*Math.sin(Math.min(1,f*1.25)*Math.PI)*(1-f*.4)})}}
         /* benches, flower beds, lamps, a few strollers */
-        [0,1,2,3].forEach(q=>{const a=q/4*Math.PI*2+Math.PI/4,px=Math.cos(a)*.66,pz=Math.sin(a)*.66,b=new THREE.Group();b.position.set(px,0,pz);b.rotation.y=-a+Math.PI/2;g.add(b);
+        [0,1,2,3].forEach(q=>{const a=q/4*Math.PI*2+Math.PI/4,px=Math.cos(a)*.66,pz=Math.sin(a)*.66,b=benchG(g,px,0,pz,-a+Math.PI/2);
           /* a plain thick wooden bench, no back, on two dark legs */const s1=new THREE.Mesh(new THREE.BoxGeometry(.26,.034,.085),mat('#c98a52'));s1.position.y=.124;s1.castShadow=true;b.add(s1);/* legs stand on the stone ring (top .047) */[-1,1].forEach(e=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.03,.062,.07),mat('#5a4636'));l.position.set(e*.09,.078,0);l.castShadow=true;b.add(l)})});
         /* flower beds: four large sleeper beds (案3, large), standing on the paving; blooms and leaves scaled to the bed, in pink, white and yellow drifts */
         [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const m=bedT(.34,.34,'box',.07);m.position.set(a*.77,.028,b*.77)/* the inner corner just clears the outer paving ring (r .84) so no sleeper sinks into it, the outer edge stays where it was */;g.add(m)});
@@ -3996,7 +4019,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
             P(new THREE.CylinderGeometry(.024,.028,.014,10),'#3b404b',.007);P(new THREE.CylinderGeometry(.011,.016,.4,12,1),'#3b404b',.214,{flatShading:false});P(SPH(.03,12,8),lit?winLit:'#eef1f5',.43,lit?emis:{},false);
             if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(px,Y0+.43,pz);sp.scale.setScalar(.5);g.add(sp)}});
           /* benches on the walk either side of the bed, people seated on them (feet on the paving) */
-          [[-.525,-.25,1],[.525,-.25,-1]].forEach(([px,pz,ry],n)=>{const b=new THREE.Group();b.position.set(px,Y0,pz);b.rotation.y=ry;g.add(b);
+          [[-.525,-.25,1],[.525,-.25,-1]].forEach(([px,pz,ry],n)=>{const b=benchG(g,px,Y0,pz,ry);
             /* a park bench sized to its sitters (1 cm ~ .001 here): the seat's top at seatH (about 42 cm), a thin seat .052 deep, two back slats up to about 80 cm on rear uprights, legs at both ends;
                the back slats .003 behind a sitter's back, the uprights 3 mm proud of the slats front, back and top, the legs and uprights meeting under the seat's back edge */
             const sc=.85,H=seatH(sc),wd=mat('#a8733f'),lg=mat('#5a4a3c'),pc=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y+h/2,z);q.castShadow=true;b.add(q)};
@@ -4311,7 +4334,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
             lf(new THREE.IcosahedronGeometry(.045,1),.07,.14,0);[-1,1].forEach(e=>{const m=lf(new THREE.IcosahedronGeometry(.04,1).scale(.28,1,.85),.05,.142,e*.045);m.rotation.y=e*.35});
             [[.1,.115,.018],[.113,.092,.016],[.122,.07,.014],[.13,.05,.013],[.137,.033,.012]].forEach(([px,py,r])=>lf(new THREE.IcosahedronGeometry(r,1),px,py,0));lf(new THREE.IcosahedronGeometry(.011,1),-.095,.1,0)}
           if(!winter)for(let k=0;k<18;k++){const a=k/18*6.283,px=fx+Math.cos(a)*.138,pz=fz+Math.sin(a)*.138;add(SPH(.017,8,6).scale(1,.55,1),'#3f8a3e',px,.087,pz,{flatShading:true});add(SPH(.012,8,6).scale(1,.5,1),['#e8506a','#f29bb0','#f7f3ee'][k%3],px,.094,pz,{flatShading:true})}
-          const bench=(bx,bz,ry)=>{const h=new THREE.Group();h.position.set(bx,.03,bz);h.rotation.y=ry;g.add(h);const pc=(w,hh,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat(c));m.position.set(x,y+hh/2,z);m.castShadow=true;h.add(m)};
+          const bench=(bx,bz,ry)=>{const h=benchG(g,bx,.03,bz,ry);const pc=(w,hh,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat(c));m.position.set(x,y+hh/2,z);m.castShadow=true;h.add(m)};
             pc(.2,.014,.06,'#c58a4e',0,.055,0);pc(.2,.05,.012,'#c58a4e',0,.08,-.03);[-1,1].forEach(e=>pc(.014,.055,.05,'#6b5a48',e*.08,0,0))};
           bench(-.31,-.03,Math.PI/2);bench(.31,-.03,-Math.PI/2);bench(0,-.3,0)}
         [[-.36,-.31],[.36,-.31],[-.36,.25],[.36,.25],[-.24,.9],[.24,.9]].forEach(([px,pz])=>lamp(px,pz));
@@ -4482,7 +4505,7 @@ const RFend=(xe,sg)=>{const xm=xe-sg*.055,xi=xm-sg*.03,mz=TZ-.2,gy=x=>Math.abs(x
             pc(r*.13,r*.62,f+.0003,f+.0045,ah,-r*.12);pc(r*.085,r*.92,f+.0048,f+.0075,am,-r*.16)})};
         /* the platform */{const PZ=-.19;/* [train165] the platform's edge 4 mm from the train's widest part (.108 off the track's centre): the deck reaches .078 further out over the four-foot side, the white edge and the tactile strip with it */B(1.36,.11,.318,'#d6d1c7',0,.03,PZ-.039);B(1.36,.012,.03,'#f3f0e8',0,.14,PZ-.183,{},false);B(1.36,.004,.02,'#ffd43b',0,.141,PZ-.148,{},false);
           for(let q=-2;q<=2;q++){CY(.01,.01,.3,8,stl,q*.28,.14,PZ+.06,SM);rod(q*.28,.44,PZ+.06,q*.28,.4,PZ-.05,.006,stl)}B(1.22,.016,.26,'#e8ecef',0,.44,PZ-.01);B(1.25,.026,.024,stc,0,.426,PZ-.143);
-          /* benches, vending machines, the name board and a clock */[-.42,.16].forEach(x=>{B(.16,.012,.045,'#7aa6d8',x,.19,PZ+.05);B(.16,.04,.008,'#7aa6d8',x,.2,PZ+.074);[-1,1].forEach(s=>B(.01,.05,.04,stl,x+s*.07,.14,PZ+.05))});
+          /* benches, vending machines, the name board and a clock */[-.42,.16].forEach(x=>benchG(g).add(B(.16,.012,.045,'#7aa6d8',x,.19,PZ+.05),B(.16,.04,.008,'#7aa6d8',x,.2,PZ+.074),...[-1,1].map(s=>B(.01,.05,.04,stl,x+s*.07,.14,PZ+.05))));
           [['#e0453c',.5],['#3d78b0',.58]].forEach(([c,x])=>{B(.07,.17,.05,c,x,.14,PZ+.07);add(new THREE.BoxGeometry(.05,.07,.004),lit?winLit:'#dfe8ee',x,.24,PZ+.044,lit?lampE:{},false)});
           const nm=(T.A.first&&T.A.first!=='駅'?T.A.first:'中央');
           /* [platform] the station-name board (駅名標, after JR's free-standing platform boards; 案1 of the station-name comparison): white, the name's hiragana over it, the name large, its romaji,
@@ -4615,8 +4638,8 @@ const RFend=(xe,sg)=>{const xm=xe-sg*.055,xi=xm-sg*.03,mz=TZ-.2,gy=x=>Math.abs(x
           let zk=null,yk=0;if(r1.every(q=>rd(q)&&lev(q)))zk=1;else if(r1.every(q=>q&&q.fore)&&r2.every(rd)&&topY(r2[0])===topY(r2[1])){zk=2;yk=topY(r2[0])-y}
           const sq=zk===2&&r1.every(q=>!q.fst&&lev(q)),kerbRow=zk===1?r1:r2,
             stop=(bx,zp,yp)=>{CY(.006,.006,.23,6,'#9aa0a6',bx,yp,zp);/* the pole stands 1 mm behind the disc: its top ends hidden behind it */add(new THREE.CylinderGeometry(.035,.035,.008,16).rotateX(Math.PI/2),'#2b6fff',bx,yp+.22,zp+.011,{},false);sign('バス','#2b6fff','#ffffff',.05,.03,bx,yp+.22,zp+.018)},
-            bench=(bx,bz,yp)=>{B(.12,.01,.04,'#7d858f',bx,yp+.058,bz);[-.045,.045].forEach(o=>B(.01,.058,.03,'#7d858f',bx+o,yp,bz))},
-            benchZ=(bx,bz,yp)=>{B(.04,.01,.12,'#7d858f',bx,yp+.058,bz);[-.045,.045].forEach(o=>B(.03,.058,.01,'#7d858f',bx,yp,bz+o))},
+            bench=(bx,bz,yp)=>benchG(g).add(B(.12,.01,.04,'#7d858f',bx,yp+.058,bz),...[-.045,.045].map(o=>B(.01,.058,.03,'#7d858f',bx+o,yp,bz))),
+            benchZ=(bx,bz,yp)=>benchG(g).add(B(.04,.01,.12,'#7d858f',bx,yp+.058,bz),...[-.045,.045].map(o=>B(.03,.058,.01,'#7d858f',bx,yp,bz+o))),
             wait=(px,pz,yp,c)=>{const p=person(px,pz,c,.75);if(p)p.position.y+=yp-.03};
           /* the 4 cm strip between the plot and the next cell, paved at the pavement's height */if(zk&&!sq)B(.9,.035,.04,pave,0,0,.98,{},false);
           if(zk&&!(sq&&false)){/* the stop on the near pavement (.13 deep, .035 high), clear of the street lamps (at a cell's corner) and of a crossroads' corners */const zp=zk+.1,yp=yk+.035,ob=[];
@@ -5145,7 +5168,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         /* 木陰の丸ベンチ: in place of the three sleeper beds, one shade tree (a zelkova, as in many town-library forecourts) in a round pit with a timber ring bench round it,
            the forecourt's one place to sit and read outside: an octagonal stone base, a timber seat ring overhanging it, ground cover in the pit, a reader on the street side */
         {const PX=-.4,PZ=.46,sb='#ddd6ca',RG=(ri,ro,y0,y1)=>new THREE.LatheGeometry([[ri,y0],[ro,y0],[ro,y1],[ri,y1],[ri,y0]].map(([a,b])=>new THREE.Vector2(a,b)),8,Math.PI/8);
-          const ST=.047+seatH(.8);/* the seat's top: a reader's seat height over the pit's floor */add(RG(.136,.2,.047,ST-.016),sb,PX,0,PZ,E(sb,.1));add(RG(.128,.214,ST-.016,ST),'#b07a4c',PX,0,PZ);CY(.134,.134,ST-.074,8,'#4f7f3c',PX,.047,PZ,{},false).rotation.y=Math.PI/8;
+          const ST=.047+seatH(.8);/* the seat's top: a reader's seat height over the pit's floor */benchG(g).add(add(RG(.136,.2,.047,ST-.016),sb,PX,0,PZ,E(sb,.1)),add(RG(.128,.214,ST-.016,ST),'#b07a4c',PX,0,PZ));CY(.134,.134,ST-.074,8,'#4f7f3c',PX,.047,PZ,{},false).rotation.y=Math.PI/8;
           const zc=T.season==='秋'?'#e3a23c':T.season==='春'?'#9fd26c':'#4f9a3e',tm=treeM(zc,300,.66);if(tm){tm.position.set(PX,ST-.029,PZ);g.add(tm)}
           sitter(PX+.02,ST,PZ+.171,'#e2683c',.8,0,.047)}
         /* the open-book sculpture on a hexagonal stone plinth */
@@ -5524,7 +5547,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           const planterHedge=(x0,x1,pz,d=.09)=>{const L=x1-x0;B(L,.05,d,kerb,(x0+x1)/2,.02,pz);const m=hedgeM(L-.012,.065,d-.014);m.position.set((x0+x1)/2,.07,pz);g.add(m)};
           const ptree=(px,pz,h=.42,sq=.2)=>{B(sq,.04,sq,kerb,px,.02,pz);B(sq-.04,.042,sq-.04,lawn(px,pz),px,.02,pz,{},false);const tm=treeM(crown,hash('hall'+px+pz)%997,h);if(tm){tm.position.set(px,.062,pz);g.add(tm)}};
           const ltreeAt=(px,pz,py,h)=>{const tm=treeM(crown,hash('ha'+px+pz)%997,h);if(tm){tm.position.set(px,py,pz);g.add(tm)}};
-          const bench=(px,pz,ry,py=.02)=>{const b=new THREE.Group();b.position.set(px,py,pz);b.rotation.y=ry;g.add(b);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;m.receiveShadow=true;b.add(m)};
+          const bench=(px,pz,ry,py=.02)=>{const b=benchG(g,px,py,pz,ry);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;m.receiveShadow=true;b.add(m)};
             M(.2,.014,.055,'#c58f55',0,.035,0);[-1,1].forEach(e=>M(.012,.035,.045,'#4b5057',e*.08,0,0))};
           const glamp=(px,pz,py=.02)=>{CY(.016,.018,.012,8,'#24272d',px,py,pz);CY(.008,.01,.355,12,'#24272d',px,py+.012,pz);add(new THREE.SphereGeometry(.03,14,10),lit?winLit:'#f6f6f3',px,py+.38,pz,lit?emis:{flatShading:false},false);
             if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(px,py+.38,pz);sp.scale.setScalar(.4);g.add(sp)}};
@@ -5695,7 +5718,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
               if(fl&&!winter)add(new THREE.SphereGeometry(.011,6,4),pick(fr,['#ff8fb1','#ffffff','#b48ee0','#ffd43b','#ff6b6b']),px,.068,pz,{flatShading:false},false);else add(new THREE.SphereGeometry(.024,8,6).scale(1,.75,1),fr()<.5?hedgeC:hedgeT,px,.07,pz,{flatShading:false},false)}};
           const box=(x0,x1,pz,fl)=>{const m=hedgeM(x1-x0,.075,.085,fl);m.position.set((x0+x1)/2,.02,pz);g.add(m)};
           const ptree=(px,pz,col,nb)=>{if(!nb){B(.2,.035,.2,'#dedad2',px,.02,pz);B(.16,.037,.16,winter?'#eef2f6':'#8cc463',px,.02,pz,{},false)}const tm=treeM(col||(T.season==='秋'?'#d9883a':'#5fae5a'),hash(k+px+pz)%997,.36);if(tm){tm.position.set(px,.05,pz);g.add(tm)}};
-          const bench=(px,pz,ry)=>{const b=new THREE.Group();b.position.set(px,0,pz);b.rotation.y=ry;g.add(b);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;b.add(m)};
+          const bench=(px,pz,ry)=>{const b=benchG(g,px,0,pz,ry);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;b.add(m)};
             M(.2,.014,.055,'#b5824e',0,.055,0);M(.2,.04,.012,'#b5824e',0,.07,-.026);[-1,1].forEach(e=>M(.012,.05,.05,'#5b6066',e*.08,.02,0))};
           const lampP=(px,pz,b=.02)=>{CYL(.008,.01,.38-b,'#4a4f57',px,b,pz);B(.06,.012,.025,'#4a4f57',px+.025,.37,pz,{},false);B(.04,.01,.02,lit?winLit:'#eef1f5',px+.04,.362,pz,lit?lampE:{},false);if(lit){gl2(px+.04,.35,pz,.35);pl2(px+.04,pz,1)}};
           {/* the garden on the left; the plaza in front of the tower behind the full front hedge: a tree, lamps and a bench beside the walk */
@@ -5985,10 +6008,31 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
     const Li=LIGHT[T.time];hemi.color.set(Li.sk);hemi.groundColor.set(Li.gnd);hemi.intensity=Li.hi;sun.color.set(Li.sun);sun.intensity=Li.si;sun.castShadow=!night;
     const bow=T.fx.has('rainbow')&&T.time==='昼'/* the rainbow is drawn below */,az=THREE.MathUtils.degToRad(Li.az),sd=sunDir(T);
     sun.position.copy(sd).multiplyScalar(N*2.5);fill.position.set(-Math.cos(az)*.8,.7,-Math.sin(az)*.8).multiplyScalar(N*2.5);fill.target.position.set(0,0,0);fill.color.set(night?'#7f93d8':mix(Li.sk,'#ffffff',.3));fill.intensity=night?.42:T.time==='夕方'?.75:1.2;/* the side turned from the sun stays bright enough to read its details */sun.target.position.set(0,0,0);const sc=sun.shadow.camera,sk=N*(mtTop>4.5?1.12:.9)/* a tall summit's shadow reaches further */;sc.left=sc.bottom=-sk;sc.right=sc.top=sk;sc.near=.5;sc.far=N*6;sc.updateProjectionMatrix();
-    /* the rainbow: a circle of 42° round the point opposite the sun (below the horizon by the sun's height), only its part above the horizon, fixed in the sky: it stays opposite the sun whichever way the town is turned, and looking toward the sun shows none; a faint secondary bow at 51° with its colours reversed. It is drawn far out round the eye (moving with it, never turning), behind the island */
-    yield;if(bow){const rc=['#ff5a5a','#ffa94d','#ffe066','#69db7c','#4dabf7','#9775fa'],g=new THREE.Group(),A=sd.clone().negate(),R=N*1.5,up=new THREE.Vector3(0,1,0),u=new THREE.Vector3().crossVectors(up,A).normalize(),v=new THREE.Vector3().crossVectors(A,u);
-      [[42,-.35,.42],[51,.45,.14]].forEach(([r0,dr,op])=>{const f0=Math.asin(Math.min(1,-A.y*Math.cos(r0*Math.PI/180)/(v.y*Math.sin(r0*Math.PI/180))));rc.forEach((c,k)=>{const r=(r0+dr*k)*Math.PI/180,m=new THREE.Mesh(new THREE.TorusGeometry(R*Math.sin(r),R*.0075,6,80,Math.PI-2*f0).rotateZ(f0).translate(0,0,R*(Math.cos(r)-Math.cos(r0*Math.PI/180))),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false,fog:false}));m.renderOrder=-1;g.add(m)})});
-      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u,v,A));world.add(g);{const e=new THREE.Vector3(),off=A.clone().multiplyScalar(R*Math.cos(42*Math.PI/180));anim.push(()=>{e.copy(camera.position);world.worldToLocal(e);g.position.copy(e).add(off)})}}
+    /* [rainbow] the rainbow (a day with 虹・七・雨かんむり, daytime only): one soft picture-book look for every placement, painted once into a strip and laid along a half ellipse —
+       a faint light inside the bow and the bow itself (violet inside, red outside), soft at both edges (no secondary bow).
+       Where it stands is set just before it is drawn (onBeforeRender), so it follows every view: turning, zooming, the still demo and reduced motion alike */
+    yield;if(bow){const D0=-2.4,D1=.8,cv=document.createElement('canvas');cv.width=256;cv.height=1;const g2=cv.getContext('2d'),gr=g2.createLinearGradient(0,0,256,0);
+      [[-2.4,'255,255,250',0],[-.75,'255,255,248',.16],[-.55,'170,140,240',.5],[-.35,'111,182,242',.78],[-.12,'127,217,139',.8],[.08,'255,228,107',.82],[.26,'255,173,92',.8],[.45,'255,111,111',.72],[.62,'255,111,111',.2],[.8,'255,111,111',0]].forEach(([d,c,a])=>gr.addColorStop((d-D0)/(D1-D0),`rgba(${c},${a})`));
+      g2.fillStyle=gr;g2.fillRect(0,0,256,1);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+      /* the band along the half ellipse x=F·cos a, y=H·sin a (a0..a1), b wide (the bow); fa(x,y) fades it (its feet) */
+      const arc=(F,H,b,a0,a1,fa)=>{const n=128,P=[],U=[],Q=[],I=[];for(let k=0;k<=n;k++){const a=a0+(a1-a0)*k/n,x=F*Math.cos(a),y=H*Math.sin(a),l=Math.hypot(H*Math.cos(a),F*Math.sin(a)),nx=H*Math.cos(a)/l,ny=F*Math.sin(a)/l,f=fa?fa(x,y):1;
+          P.push(x+nx*b*D0,y+ny*b*D0,0,x+nx*b*D1,y+ny*b*D1,0);U.push(0,.5,1,.5);Q.push(1,1,1,f,1,1,1,f);if(k)I.push(2*k-2,2*k-1,2*k+1,2*k-2,2*k+1,2*k)}
+        const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));ge.setAttribute('color',new THREE.Float32BufferAttribute(Q,4));ge.setIndex(I);
+        const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({map:tex,vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));m.frustumCulled=false;world.add(m);return m};
+      const E=new THREE.Vector3(),ss=(y,a,b)=>THREE.MathUtils.smoothstep(y,a,b),eye=cam=>world.worldToLocal(E.setFromMatrixPosition(cam.matrixWorld));
+      /* [rainbow] a rainbow fixed in the town (6–8): it is set down once, like a building, and turns with the island when the town is turned; it faces the first view
+         (the island's diagonal toward the starting eye) and is never moved or turned again. Only its strength follows the eye: a flat bow seen edge-on (from the side, or from
+         straight above) would be a thin line, so it fades out there; back: also fade it out when seen from behind */
+      const NF=new THREE.Vector3(1,0,1).normalize(),VD=new THREE.Vector3(),fixd=(m,x,y,z,back)=>{m.position.set(x,y,z);m.rotation.set(0,Math.PI/4,0);
+        m.onBeforeRender=(r,s,cam)=>{const k=VD.subVectors(eye(cam),m.position).normalize().dot(NF);m.material.opacity=ss(back?k:Math.abs(k),.12,.4)}};
+      /* 島をまたぐ虹 (fixed): a bow over the whole island, its feet just past the left and right corners of the first view at the height of the ground, standing upright through
+         the island's middle. It is raised until it clears every building and landmark box, every land cell with a tree's height and the summit that stand across its plane */
+      const span=()=>{const yb=WY,F=N*.78,b=F*.065;let H=N*.26;const need=(top,x0,z0,x1,z1)=>{const q=[[x0,z0],[x1,z0],[x0,z1],[x1,z1]],dn=q.map(([x,z])=>(x+z)*Math.SQRT1_2);
+          if(Math.min(...dn)>.05||Math.max(...dn)<-.05)return;const rho=Math.max(...q.map(([x,z])=>Math.abs(x-z)*Math.SQRT1_2));H=Math.max(H,(top-yb+.25+.6*b)/Math.sqrt(Math.max(.01,1-(rho/F)**2)))};
+        COL.forEach(c=>need(c[4],c[0],c[2],c[3],c[5]));L.all.forEach(c=>need(topY(c)+(isW(c)?.1:1.3),WX(c.i),WX(c.j),WX(c.i)+1,WX(c.j)+1));
+        const pk=world.userData.peak;if(pk)need(pk[1],pk[0]-.5,pk[2]-.5,pk[0]+.5,pk[2]+.5);
+        const m=arc(F,H,b,0,Math.PI,(x,y)=>ss(y,0,.9));m.renderOrder=2;fixd(m,0,yb,0)};
+      span()}
     yield;if(T.fx.has('snow')&&winter){const n=900,p=new Float32Array(n*3),q=rng(T.seed+5);for(let k=0;k<n;k++){p[k*3]=(q()-.5)*N*1.6;p[k*3+1]=q()*N*.9-N*.15;p[k*3+2]=(q()-.5)*N*1.6}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({color:'#ffffff',size:.07,transparent:true,opacity:.9,depthWrite:false}));world.add(pts);
       let lt=0;anim.push(t=>{const dt=Math.max(0,Math.min(50,lt?t-lt:16));lt=t;/* never negative: applySnow runs every animation once at a later time before the clock starts */for(let k=0;k<n;k++){let y=p[k*3+1]-dt*.0006;if(y<-N*.15)y+=N*.9;p[k*3+1]=y;p[k*3]+=Math.sin(t*.001+k)*.0015}g.attributes.position.needsUpdate=true})}
@@ -6814,7 +6858,7 @@ introDemo();
     c.fillStyle='#7a5a40';c.fillRect(-w*.1,-h*.42,w*.2,h*.42);c.restore()};
   const tree=(x,y,r,q)=>{if(q<=0)return;c.save();c.translate(x,y);c.scale(1,q);c.fillStyle='#8a6a52';c.fillRect(-r*.14,-r*1.5,r*.28,r*1.5);
     c.fillStyle='#8fbd70';c.beginPath();c.arc(0,-r*2.15,r,0,7);c.fill();c.beginPath();c.arc(-r*.1,-r*1.55,r*.78,0,7);c.fill();c.restore()};
-  /* a house with windows, an off-centre door with its canopy, eaves, a chimney on some and a tiny gable window on the others */
+  /* a house with windows, an off-centre door with its canopy, eaves and a chimney on some */
   const house=(x,y,w,h,o,p)=>{if(p<=0)return;const body=BODY[o.b],roof=ROOF[o.r];c.save();c.translate(x,y);c.scale(1,p);
     const ry=xx=>-h-w*.55*(1-Math.abs(xx)/(w*.62));
     if(o.ch){const cx=w*.27,cw=w*.13;c.fillStyle=mix(roof,'#5a4434',.25);c.fillRect(cx-cw/2,-h-w*.52,cw,ry(cx+cw/2)+h+w*.52+2);c.fillStyle=mix(roof,INK,.4);c.fillRect(cx-cw*.65,-h-w*.56,cw*1.3,w*.06)}
@@ -6824,7 +6868,7 @@ introDemo();
     c.fillStyle=mix(body,'#7a5a40',.3);c.fillRect(dx-dw*.75,-dh-w*.04,dw*1.5,w*.04);
     const ws=w*.2,wins=[[-o.d*w*.2,-dh*.95]];if(h>w*1.15)wins.push([-o.d*w*.2,-h*.74],[o.d*w*.2,-h*.74]);
     wins.forEach(([wx,wy],k)=>{c.fillStyle=(o.i+k)%2===0?WIN_WARM:WIN_COOL;c.fillRect(wx-ws/2,wy,ws,ws);c.fillStyle=body;c.fillRect(wx-w*.012,wy,w*.024,ws);c.fillRect(wx-ws/2,wy+ws/2-w*.012,ws,w*.024)});
-    if(!o.ch){c.fillStyle=mix(roof,'#fffaf2',.55);c.beginPath();c.arc(0,-h-w*.2,w*.055,0,7);c.fill()}c.restore()};
+    c.restore()};
   /* the title on its sign and the button share one layout on the grass below the street: たて title above the button, よこ side by side; sized to the free space */
   const mw=(txt,wt=900)=>{c.font=`${wt} 100px ${FONT}`;return c.measureText(txt).width/100};
   const layout=(W,H,dpr)=>{const land=W>H*1.01,S=land?H*.75:W,gy=H*.62,m=Math.min(W,H)*.045,X0=m,X1=W-m,Y0=gy+H*.02,Y1=H-H*(land?.04:.028);
@@ -6874,15 +6918,25 @@ introDemo();
     const tr=tile(TREES,W,S,()=>.03),tst=stag(tr.length)*2;tr.forEach((q,i)=>tree(q.X,gy+2,S*.03*q.s,eb(seg(t,3.35+i*tst,3.95+i*tst))));
     const st=stag(row.length);row.forEach((h,i)=>house(h.X,gy+2,S*h.w,S*h.h,h,eb(seg(t,3.0+i*st,3.6+i*st))));
     title(t,o)};
-  let T0=0,t=0,dpr=1,lay=null,raf=0,auto=0;
-  const show=tt=>{t=tt;const r=vp.getBoundingClientRect();if(!r.width)return;dpr=Math.min(2,devicePixelRatio||1);const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  /* [opadapt] OPA: L lighter on a slow device, S straight to the last scene on a very slow one, P the corner label a 「スキップ」 pill there,
+     R a second visit starts at the town rising (OPK: set once the opening has been closed) */
+  const OPA={L:1,S:1,P:1,R:1},OPK='name-town-op',again=!!OPA.R&&(()=>{try{return !!localStorage.getItem(OPK)}catch(e){return false}})();
+  let T0=0,t=again?3:0,dpr=1,lay=null,raf=0,auto=0,lv=0,pv=0,we=0,fq=[];
+  const show=tt=>{t=tt;const r=vp.getBoundingClientRect();if(!r.width)return;dpr=Math.min(OPA.L&&lv&&tt<DUR?1:2,devicePixelRatio||1);const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
     lay=layout(w,h,dpr);c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;draw(t,lay);vp.classList.toggle('end',t>=DUR);if(t>=DUR&&!auto)auto=setTimeout(()=>close(false),reduce.matches?3000:2500);
     /* the button follows the picture's clock: hidden while the title comes in, then a short fade and rise */
     const B=lay.btn,p=eo(seg(t,5.5,6.1));Object.assign(cta.style,{left:B.x/dpr+'px',top:B.y/dpr+'px',width:B.w/dpr+'px',height:B.h/dpr+'px',fontSize:B.f/dpr+'px',opacity:p,translate:`0 ${(1-p)*B.h/dpr*.3}px`,visibility:p>0?'visible':'hidden',pointerEvents:p>.5?'auto':'none'});
     cta.tabIndex=p>.5?0:-1};
-  const loop=now=>{raf=0;if(!W0.isConnected)return;const tt=Math.min(DUR,(now-T0)/1000);show(tt);if(tt<DUR)raf=requestAnimationFrame(loop)};
+  /* [opadapt] how fast this device draws the opening, read from its own frames as it plays (as games set their quality from the frame times):
+     the median gap between frames over each second of its clock, so an odd long frame (fonts, the 3D set-up) does not decide it; a hidden page
+     does not count. Slower than 35 frames a second: lighter, and the pill; slower than 10: the last scene */
+  const pace=(now,tt)=>{const d=now-pv;pv=now;if(!we||document.hidden||d>1500){we=tt+1;fq=[];return false}fq.push(d);if(tt<we)return false;
+    const m=fq.sort((a,b)=>a-b)[fq.length>>1];we=tt+1;fq=[];if(OPA.S&&m>100&&tt<DUR-1)return true;
+    if(m>28&&!lv){lv=1;if(OPA.P){vp.classList.add('slow');vp.querySelector('.ops').innerHTML='スキップ<svg viewBox="0 0 20 20"><path fill="currentColor" d="M2 4.5 9.5 10 2 15.5zM10.5 4.5 18 10l-7.5 5.5z"/></svg>'}}return false};
+  const loop=now=>{raf=0;if(!W0.isConnected)return;const tt=Math.min(DUR,(now-T0)/1000);
+    if(pace(now,tt)){skip();[cv,cta].forEach(e=>e.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'}));return}show(tt);if(tt<DUR)raf=requestAnimationFrame(loop)};
     /* the button goes straight to the name field; the automatic close (2.5 s after the last scene, 3 s with reduced motion) focuses it only where no on-screen keyboard would pop up */
-  const close=byHand=>{clearTimeout(auto);cancelAnimationFrame(raf);W0.remove();under.forEach(e=>e.inert=false);removeEventListener('keydown',key);introPlay(IH);if(byHand)toName();else if(matchMedia('(pointer:fine)').matches)$('n1').focus({preventScroll:true})};
+  const close=byHand=>{clearTimeout(auto);cancelAnimationFrame(raf);W0.remove();under.forEach(e=>e.inert=false);if(OPA.R)try{localStorage.setItem(OPK,'1')}catch(e){}removeEventListener('keydown',key);introPlay(IH);if(byHand)toName();else if(matchMedia('(pointer:fine)').matches)$('n1').focus({preventScroll:true})};
   /* a tap anywhere but the button (or Enter / Space) jumps to the last scene; at the last scene, or less than 1 s before it, it closes the opening */
   const skip=()=>{if(t>=DUR-1){close(false);return}cancelAnimationFrame(raf);raf=0;T0=performance.now()-DUR*1000;show(DUR)};
   const key=e=>{if((e.key==='Enter'||e.key===' ')&&e.target!==cta){e.preventDefault();skip()}};
@@ -6891,7 +6945,7 @@ introDemo();
   new ResizeObserver(()=>{if(!raf&&W0.isConnected)show(t)}).observe(vp);
   /* the title waits for its round font (at most 2.5 s), so it never jumps from a fallback face */
   Promise.race([Promise.all(['900','800'].map(w=>document.fonts.load(`${w} 40px "Zen Maru Gothic"`,'陽翔名前からできる、世界に一つのまちをつくる'))),new Promise(r=>setTimeout(r,2500))])
-    .then(()=>{if(!W0.isConnected||t>=DUR)return/* already jumped to the last scene */;if(reduce.matches)show(DUR);else{T0=performance.now();raf=requestAnimationFrame(loop)}})}
+    .then(()=>{if(!W0.isConnected||t>=DUR)return/* already jumped to the last scene */;if(reduce.matches)show(DUR);else{T0=performance.now()-t*1000;raf=requestAnimationFrame(loop)}})}
 
 const KEY='name-town-saved';
 function loadSaved(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}}
