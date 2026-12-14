@@ -843,9 +843,24 @@ function layout(T){const PV=1;
     fc.forEach(c=>{let n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(C[c.i+a]?.[c.j+b]?.flw)n++;const sc=n+q()*.5;if(sc>bs){bs=sc;best=c}});
     /* the field is one unbroken patch, never cut by paddies: it grows from that plot over flower plots, paddies and tree plots, always taking the nearest plot next, so it stays compact.
        It takes as many plots as the 3×3 around the plot offers (all of the 3×3 when that is connected); no paddy is left inside its bounding box: one there turns back to lawn */
-    const moved=[];if(best){const own=c=>!!c&&(!!c.flw||c.t==='field'||c.t==='grass'&&!c.clear&&c.o?.k==='t'),G=[best],seen=new Set(G),D=c=>Math.max(Math.abs(c.i-best.i),Math.abs(c.j-best.j))+Math.hypot(c.i-best.i,c.j-best.j)*.01;
-      let n0=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(own(C[best.i+a]?.[best.j+b]))n0++;
-      while(G.length<n0){let nx=null;G.forEach(g=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=C[g.i+a]?.[g.j+b];if(own(c)&&!seen.has(c)&&(!nx||D(c)<D(nx)))nx=c}));if(!nx)break;seen.add(nx);G.push(nx)}
+    const moved=[];if(best){const own=c=>!!c&&(!!c.flw||c.t==='field'||c.t==='grass'&&!c.clear&&c.o?.k==='t'),
+      /* the field grows from a plot s (taking plots on the levels lv only, when given) */grow=(s,lv)=>{const in3=c=>own(c)&&(!lv||lv.includes(c.e)),G=[s],seen=new Set(G),D=c=>Math.max(Math.abs(c.i-s.i),Math.abs(c.j-s.j))+Math.hypot(c.i-s.i,c.j-s.j)*.01;
+        let n0=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(in3(C[s.i+a]?.[s.j+b]))n0++;
+        while(G.length<n0){let nx=null;G.forEach(g=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=C[g.i+a]?.[g.j+b];if(in3(c)&&!seen.has(c)&&(!nx||D(c)<D(nx)))nx=c}));if(!nx)break;seen.add(nx);G.push(nx)}return G};
+      let G=grow(best);
+      /* [flowerslope] a field lies on one level, or across one step at most (two levels side by side); never on a 山あい town's mountain (level 3 and up), and in a 丘の上 town
+         on the base level wherever it fits. A field that breaks this is laid out again: from the flower plot that gives the best field on the levels it may take
+         (its full size first, then fewest plots on the hill, the most plots, fewest levels, nearest the old place); where none gives its full size, the field's own shape moves whole to the nearest open flat lawn (else lawn across one step) instead. A field that keeps the rule stays as it was.
+         Only the field's own random stream changes, and only in a town whose field moves */
+      {const hi=e=>T.ter==='山あい'&&e>=3,up=H=>T.ter==='丘の上'?H.filter(c=>c.e>1).length:0,nlv=H=>new Set(H.map(c=>c.e)).size,fine=H=>{const E=H.map(c=>c.e);return Math.max(...E)-Math.min(...E)<=1&&!E.some(hi)},
+        N0=G.length,b0=best,d0=c=>Math.hypot(c.i-b0.i,c.j-b0.j),cmp=(p,q)=>{for(let k=0;k<p.length;k++)if(p[k]!==q[k])return p[k]-q[k];return 0};
+        if(!fine(G)||up(G)){let pk=null;
+          fc.forEach(c=>{if(hi(c.e))return;[[c.e],[c.e,c.e+1],[c.e-1,c.e]].forEach(lv=>{if(lv.some(e=>e<1||hi(e)))return;const H=grow(c,lv),k=[H.length>=N0?0:1,up(H),-H.length,nlv(H),d0(c)];if(!pk||cmp(k,pk.k)<0)pk={k,H,c}})});
+          if(!pk||pk.k[0]||pk.k[1]){/* the field keeps its size and shape: it moves whole to the nearest open flat lawn (else lawn across one step) */const S=G.map(c=>[c.i-b0.i,c.j-b0.j]);let bq=null;
+            all.forEach(p=>{if(!own(p)||hi(p.e))return;const H=S.map(([a,b])=>C[p.i+a]?.[p.j+b]);if(!H.every(c=>own(c)&&!hi(c.e)&&(c.e===p.e||c.e===p.e+1)))return;const k=[0,up(H),-H.length,nlv(H),d0(p)];if(!bq||cmp(k,bq.k)<0)bq={k,H,c:p}});
+            if(bq&&(!pk||cmp(bq.k,pk.k)<0))pk=bq}
+          /* a field on the hill that keeps the rule moves only to fewer hill plots at its full size; one that breaks it always moves (no flower plot left off the mountain: no field) */
+          if(!fine(G)||pk&&!pk.k[0]&&pk.k[1]<up(G)){G=pk?pk.H:[];best=pk?pk.c:null}}}
       G.sort((u,v)=>u.i-v.i||u.j-v.j).forEach(c=>{if(!c.flw){/* a tree standing inside the field moves elsewhere; a paddy there is drained: both plots join the field */if(c.o){moved.push(c.o);delete c.o}c.t='grass';c.flw=[[.5,.5,'#ffffff']]}c.fld=best;const f=[];
         for(let u=0;u<6;u++)for(let v=0;v<5;v++)f.push([(u+.15+q()*.7)/6*1.2-.1,(v+.15+q()*.7)/5*1.2-.1,c.flw[0][2]]);c.flw=f});
       const I=G.map(c=>c.i),J=G.map(c=>c.j);for(let i=Math.min(...I);i<=Math.max(...I);i++)for(let j=Math.min(...J);j<=Math.max(...J);j++){const c=C[i][j];if(c.t==='field')c.t='grass'}}
@@ -1297,39 +1312,58 @@ const bedWinter=mkW('w_viola',({w,d,h,r,P})=>{const {kh,A,B}=wBox(P,r,w,d,h),hf=
           const ce=pet.clone().scale(.0045,.0045,.0045).translate(x,y+(onTop?.002:0),z+(onTop?0:side*.002));paint(ce,'#ffd43b',1e-6)}}
       geo=BGU.mergeGeometries(parts);geo.computeVertexNormals();HEDGE.set(key,geo)}
     const m=new THREE.Mesh(geo,mat('#ffffff',{vertexColors:true,flatShading:true,roughness:.9}));m.castShadow=true;m.receiveShadow=true;return m};
-  /* every winter hedge (hedgeM0 hands winter over to this): hedgeM0's blocks and bushes (the same shapes from the same kind of random sequence) kept a dark winter green, with a snow cap on each block or bush,
-     in one vertex-coloured mesh; after clipped evergreens in snowy formal gardens (兼六園, Japanese parks after snowfall, European box parterres), where snow lies only on the tops. SNW: the snow's pale blue-grey */
+  /* every winter hedge, dressed alike (案 winterhedge): the shared clipped hedges and bushes (hedgeM0 hands winter over to hedgeW: the same shapes from the same kind of own random sequence)
+     and the block hedges built box by box (the park's ring and the clipped bushes in its flower boxes, the library's, the stadium plaza's: hedgeB), each in one vertex-coloured mesh with its own snow
+     (the snow shader leaves vertex-coloured materials alone). 雪をかぶった常緑の生垣. HWX (look 1, after snow on clipped box and イヌツゲ hedges): the leaves a deep winter green; on each block a soft rounded cushion of snow that covers the top and the shoulders and hangs 4 mm over the free sides; on each bush a dome down to ~55° from the crown
+     hwA(r): a hedge's parts (r its own random sequence) and the helpers that add to them. paint: colour by height between y0 and y1, k0 (dark) to k1 (light), each point varied by up to ±j;
+     snow: SNW (the snow's pale blue-grey) shaded by height, the points above pat in the noise letting the leaves (HWX.show) through; ys(b,x,z): the height of block b's top at x,z (over its rounded shoulders, radius b.R);
+     cap(b,T,o,pat): a cushion of snow up to T thick over block b's top, its base 4 mm into the block; over a free side (b.f: -x,+x,-z,+z) it thins to the edge and reaches o past it (o<0: stops short),
+     over a side against a neighbouring block it stops 4 mm short at full depth (clear of the next block's cap where a bent hedge closes up its gaps), so no two caps or a cap and a block share a face; dome(b,TM,th,pat): a bush b's snow from its crown down to TM rad, th thick at the crown */
   const SNW='#d3dbe6';
+  const hwA=r=>{const parts=[],nz=(x,y,z)=>{const v=Math.sin(x*91.7+y*47.3+z*13.1)*43758.5453;return v-Math.floor(v)-.5};
+    const paint=(geo,col,y0,y1,k0,k1,j=0)=>{geo.deleteAttribute('uv');geo.deleteAttribute('normal');const c=new THREE.Color(col),p=geo.attributes.position,ca=new Float32Array(p.count*3);
+      for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,(p.getY(i)-y0)/(y1-y0))),k=(k0+(k1-k0)*t)*(1+2*j*nz(p.getX(i)*3.1,p.getY(i)*5.3,p.getZ(i)*2.9));ca[i*3]=Math.min(1,c.r*k);ca[i*3+1]=Math.min(1,c.g*k);ca[i*3+2]=Math.min(1,c.b*k)}
+      geo.setAttribute('color',new THREE.BufferAttribute(ca,3));parts.push(geo.index?geo.toNonIndexed():geo)};
+    const GS=new THREE.Color(HWX.show),snow=(geo,y0,y1,pat)=>{paint(geo,SNW,y0,y1,.8,1);const g2=parts[parts.length-1],p=g2.attributes.position,ca=g2.attributes.color,c=new THREE.Color();
+      for(let i=0;i<p.count;i++){const t=nz(p.getX(i)*1.7,p.getY(i)*.3,p.getZ(i)*2.3);if(t>pat){c.fromBufferAttribute(ca,i).lerp(GS,.6);ca.setXYZ(i,c.r,c.g,c.b)}}};
+    const ys=(b,x,z)=>{const dx=Math.max(0,Math.abs(x-b.x)-(b.w/2-b.R)),dz=Math.max(0,Math.abs(z-b.z)-(b.d/2-b.R)),e=Math.min(b.R,Math.hypot(dx,dz));return b.y+b.h-b.R+Math.sqrt(b.R*b.R-e*e)};
+    const cap=(b,T,o,pat)=>{const n=b.R?8:6,h=n/2,c=new THREE.BoxGeometry(1,1,1,n,1,n),C=c.attributes.position,
+        m=(s,lo,hi,hw,o)=>{const k=Math.round(Math.abs(s)*n),f=s<0?lo:hi,a=!f?k/h*(hw-.004):o>0?(k<h?k/(h-1)*hw:hw+o):k/h*(hw+o);return [s<0?-a:a,f?Math.min(1,k/(o>0?h-1:h)):0,f&&o>0&&k===h?1:0]};
+      for(let i=0;i<C.count;i++){const [x,vx,rx]=m(C.getX(i),b.f[0],b.f[1],b.w/2,o),[z,vz,rz]=m(C.getZ(i),b.f[2],b.f[3],b.d/2,o),v=Math.max(vx,vz),rim=Math.max(rx,rz),
+          y0=ys(b,b.x+Math.max(-b.w/2,Math.min(b.w/2,x)),b.z+Math.max(-b.d/2,Math.min(b.d/2,z)));
+        C.setXYZ(i,b.x+x,C.getY(i)>0?y0+T*(.45+.55*(1-v**4))+nz(x+b.q,1,z)*.003*(1-v)-rim*.004:y0-.004-rim*.002,b.z+z)}
+      const I=c.index.array,g3=c.groups[3];c.setIndex([...I.slice(0,g3.start),...I.slice(g3.start+g3.count)]);c.clearGroups();/* no underside: it lies inside the block */
+      snow(c,b.y+b.h-.01,b.y+b.h+T,pat)};
+    const dome=(b,TM,th,pat)=>{const c=new THREE.SphereGeometry(1,14,5,0,Math.PI*2,0,TM),C=c.attributes.position;
+      for(let i=0;i<C.count;i++){const x=C.getX(i),y=C.getY(i),z=C.getZ(i),f=1.06+th*(1-Math.acos(Math.min(1,y))/TM)+nz(x+b.q,y,z)*.02;C.setXYZ(i,b.x+x*b.ax*f,b.y+y*b.ay*f,b.z+z*b.az*f)}
+      snow(c,b.y+b.ay*Math.cos(TM),b.y+b.ay*(1.06+th),pat)};
+    return {r,parts,nz,paint,snow,ys,cap,dome}};
+  /* a winter hedge row bent along a run (the heart's band) is first fitted to the run's length: hedgeM rounds a row's length (at least 6 cm), and the bend would squash what reaches past the run's ends flat onto the end */
+  const hwFit=(geo,L)=>{const g=geo.clone();g.computeBoundingBox();const w=g.boundingBox.max.x-g.boundingBox.min.x;return w>L?g.scale(L/w,1,1):g};
+  const HWX={G:['#2e6a2f','#33702f','#2a6129','#387634'],k:[.78,1.06,.04],show:'#4f6e4a',
+    box:(A,b)=>{if(b.top)A.cap(b,.017,.004,.32)},bush:(A,b)=>A.dome(b,.95,.12,.32)};
   const HEDGEW=new Map(),hedgeW=(len,h,d,style)=>{len=Math.max(.06,Math.round(len*40)/40);const key=[len,h,d,style].join();
-    if(!HEDGEW.has(key)){const r=rng(Math.round(len*1000+h*77+d*31)+(style==='round'?11:0)),parts=[],G=['#3f7a34','#467f39','#3a7231','#4b863c'];
-      /* colour by height between y0 and y1, k0 (dark) to k1 (light) */
-      const paint=(geo,col,y0,y1,k0,k1)=>{geo.deleteAttribute('uv');geo.deleteAttribute('normal');const c=new THREE.Color(col),p=geo.attributes.position,ca=new Float32Array(p.count*3);
-        for(let i=0;i<p.count;i++){const t=Math.min(1,Math.max(0,(p.getY(i)-y0)/(y1-y0))),k=k0+(k1-k0)*t;ca[i*3]=Math.min(1,c.r*k);ca[i*3+1]=Math.min(1,c.g*k);ca[i*3+2]=Math.min(1,c.b*k)}
-        geo.setAttribute('color',new THREE.BufferAttribute(ca,3));parts.push(geo.index?geo.toNonIndexed():geo)};
-      const nz=(x,y,z)=>{const v=Math.sin(x*91.7+y*47.3+z*13.1)*43758.5453;return v-Math.floor(v)-.5};
-      /* snow: shaded by height, and patchy (about a quarter of its points let the green through) */
-      const GS=new THREE.Color('#62805a'),snow=(geo,y0,y1)=>{paint(geo,SNW,y0,y1,.8,1);const g2=parts[parts.length-1],p=g2.attributes.position,ca=g2.attributes.color,c=new THREE.Color();
-        for(let i=0;i<p.count;i++){const t=nz(p.getX(i)*1.7,p.getY(i)*.3,p.getZ(i)*2.3);if(t>.22){c.fromBufferAttribute(ca,i).lerp(GS,.6);ca.setXYZ(i,c.r,c.g,c.b)}}};
+    if(!HEDGEW.has(key)){const r=rng(Math.round(len*1000+h*77+d*31)+(style==='round'?11:0)),A=hwA(r),G=HWX.G,[k0,k1,j]=HWX.k;
       if(style==='round'){const n=Math.max(1,Math.round(len/(h*1.2)));
         for(let q=0;q<n;q++){const rr=Math.min(h*.62,d*.62)*(.9+r()*.2),ax=len/n*.62,ay=rr*1.05,az=d*.58,cx=-len/2+(q+.5)*len/n,cy=rr*.95;
           const b=new THREE.IcosahedronGeometry(1,2).scale(ax,ay,az).translate(cx,cy,0),P=b.attributes.position;
-          for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),e=nz(x,y,z)*.006;P.setXYZ(i,x+e,Math.max(0,y+e),z+e)}paint(b,G[q%G.length],0,h*1.4,.8,1.04);
-          /* the cap: the bush's crown down to ~55° from the top, thickest at the crown and thinning to its edge (still clear of the bush's .003 roughness) */
-          const TM=.8,c=new THREE.SphereGeometry(1,14,5,0,Math.PI*2,0,TM),C=c.attributes.position;
-          for(let i=0;i<C.count;i++){const x=C.getX(i),y=C.getY(i),z=C.getZ(i),f=1.06+.1*(1-Math.acos(Math.min(1,y))/TM)+nz(x+q,y,z)*.02;C.setXYZ(i,cx+x*ax*f,cy+y*ay*f,z*az*f)}
-          snow(c,cy+ay*.65,cy+ay*1.15)}}
+          for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),e=A.nz(x,y,z)*.006;P.setXYZ(i,x+e,Math.max(0,y+e),z+e)}A.paint(b,G[q%G.length],0,h*1.4,k0,k1,j);
+          HWX.bush(A,{x:cx,y:cy,z:0,ax,ay,az,q})}}
       else{const n=Math.max(1,Math.round(len/Math.max(.09,h*1.3))),sl=len/n,R=Math.min(.016,h*.25,d*.25);
         for(let q=0;q<n;q++){const w=sl-.006,hh=h*(.96+r()*.06),b=new THREE.BoxGeometry(w,hh,d,5,4,4),P=b.attributes.position,hx=w/2-R,hy=hh/2-R,hz=d/2-R,cx=-len/2+(q+.5)*sl;
           for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ix=Math.max(-hx,Math.min(hx,x)),iy=Math.max(-hy,Math.min(hy,y)),iz=Math.max(-hz,Math.min(hz,z)),v=new THREE.Vector3(x-ix,y-iy,z-iz);
-            if(v.lengthSq()>1e-9)v.setLength(R);const e=nz(x+q,y,z)*.002;P.setXYZ(i,ix+v.x+e,iy+v.y+e*.6+hh/2,iz+v.z+e)}
-          b.translate(cx,0,0);paint(b,G[(q+Math.floor(r()*2))%G.length],0,h,.8,1.04);
-          /* the cap: a cushion on the flat top, leaving the rounded shoulders green; its base sits .006 into the block */
-          const cw=w-.012,cd=d-.016,c=new THREE.BoxGeometry(cw,1,cd,6,1,6),C=c.attributes.position;
-          for(let i=0;i<C.count;i++){const x=C.getX(i),y=C.getY(i),z=C.getZ(i),u=Math.max(Math.abs(x)/(cw/2),Math.abs(z)/(cd/2));
-            C.setXYZ(i,cx+x,y>0?hh-.004+.016*(.3+.7*(1-u**4))+nz(x+q,1,z)*.003:hh-.006,z)}
-          snow(c,hh-.006,hh+.012)}}
-      const geo=BGU.mergeGeometries(parts);geo.computeVertexNormals();HEDGEW.set(key,geo)}
+            if(v.lengthSq()>1e-9)v.setLength(R);const e=A.nz(x+q,y,z)*.002;P.setXYZ(i,ix+v.x+e,iy+v.y+e*.6+hh/2,iz+v.z+e)}
+          b.translate(cx,0,0);A.paint(b,G[(q+Math.floor(r()*2))%G.length],0,h,k0,k1,j);HWX.box(A,{x:cx,y:0,z:0,w,h:hh,d,R,q,top:1,f:[q===0,q===n-1,1,1]})}}
+      const geo=BGU.mergeGeometries(A.parts);geo.computeVertexNormals();HEDGEW.set(key,geo)}
     const m=new THREE.Mesh(HEDGEW.get(key),mat('#ffffff',{vertexColors:true,flatShading:true,roughness:.9}));m.castShadow=m.receiveShadow=true;return m};
+  /* the block hedges in winter: L lists the boxes [x,y(base),z,w,h,d,tone] in the parent's frame. A block is a top when no block stands on it; a side is free unless a block of the same
+     height range lies within 12 mm beside it. Roughness .8 (not a leafy .85/.9): like the plain blocks it replaces, it is not one of the plants the reveal grows */
+  const hedgeB=L=>{const A=hwA(rng(L.reduce((s,b)=>s+Math.round(b[0]*1e3+b[2]*700+b[4]*3e3),7)>>>0)),G=HWX.G,[k0,k1,j]=HWX.k,
+      bs=L.map(([x,y,z,w,h,d,t],q)=>({x,y,z,w,h,d,t,q,R:0})),
+      nb=(b,ax,s)=>bs.some(o=>o!==b&&o.y<b.y+b.h&&b.y<o.y+o.h&&(ax?Math.abs(o.z-b.z)<(o.d+b.d)/2-.001&&Math.abs(s*(o.x-b.x)-(o.w+b.w)/2)<.012:Math.abs(o.x-b.x)<(o.w+b.w)/2-.001&&Math.abs(s*(o.z-b.z)-(o.d+b.d)/2)<.012));
+    bs.forEach(b=>{b.top=!bs.some(o=>o.y>b.y&&Math.abs(o.x-b.x)<.005&&Math.abs(o.z-b.z)<.005);b.f=[!nb(b,1,-1),!nb(b,1,1),!nb(b,0,-1),!nb(b,0,1)]});
+    bs.forEach(b=>{A.paint(new THREE.BoxGeometry(b.w,b.h,b.d).translate(b.x,b.y+b.h/2,b.z),G[b.t%G.length],b.y,b.y+b.h,k0,k1,j);HWX.box(A,b)});
+    const geo=BGU.mergeGeometries(A.parts);geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat('#ffffff',{vertexColors:true,flatShading:true,roughness:.8}));m.castShadow=m.receiveShadow=true;return m};
   const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,230,160,1)');gr.addColorStop(.35,'rgba(255,200,110,.45)');gr.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
   const poolG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),poolM=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.38,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false,clippingPlanes:CLIP});/* clipped to the island like the cars, so an edge lamp's pool never hangs in the air past the cliff */
   const glowMat=new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
@@ -1905,7 +1939,12 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
       if(!R.length)return 0;const up=q=>q&&!isW(q)&&topY(q)>topY(c)+.05?.07:0,u0=-.4+up(C[c.i-b]?.[c.j-a]),u1=.4-up(C[c.i+b]?.[c.j+a]),
         ok=u=>R.every(([lo,hi])=>Math.max(lo-u,u-hi)>=.25),x0=WX(c.i)+.5,z0=WX(c.j)+.5;return ok(u0)?0:ok(u1)&&!lgBlock(x0+(al?u1:-.4),z0+(al?-.4:u1))?u1-u0:null};
     /* flights of steps: those joining the levels first, then each building's door is turned to its way in, then the doors' own flights */
-    yield;const LSTAIR=[],LSK=new Set(),lsAt=(c,a,b)=>LSK.has(c.i+','+c.j+','+a+','+b),addLS=(c,a,b)=>{if(lsAt(c,a,b))return;LSK.add(c.i+','+c.j+','+a+','+b);LSTAIR.push({c,a,b})};
+    yield;const LSTAIR=[],LSK=new Set(),lsAt=(c,a,b)=>LSK.has(c.i+','+c.j+','+a+','+b),addLS=(c,a,b)=>{if(lsAt(c,a,b))return;LSK.add(c.i+','+c.j+','+a+','+b);LSTAIR.push({c,a,b})},
+      /* [stairwidth] a flight's footprint on the lower ground, in plots: from the face to its foot, its cheeks included, moved along its face by o; two meet when less than g apart */
+      lsW=f=>f.zp?.354/* as wide as the footpath */:.30/* two people abreast, as a park's flight up a bank */,LSCW=.035/* its cheeks */,
+      lsR=(f,c=f.c,a=f.a,b=f.b,o=f.o||0)=>{const n=C[c.i+a]?.[c.j+b],H=n?topY(c)-topY(n):.3,D=Math.max(4,Math.ceil(H/.04))*.045+.006,hw=lsW(f)/2+LSCW,u=(a?c.j:c.i)+.5+o,
+        d0=a?c.i+.5+a*.5:c.j+.5+b*.5,d1=d0+(a||b)*D,R=[Math.min(d0,d1),Math.max(d0,d1),u-hw,u+hw];return a?R:[R[2],R[3],R[0],R[1]]},
+      lsMeet=(A,B,g=0)=>Math.min(A[1],B[1])-Math.max(A[0],B[0])>-g-1e-6&&Math.min(A[3],B[3])-Math.max(A[2],B[2])>-g-1e-6;
     /* [zoo2] a zoo with no street within three plots of it (at any level) gets a footpath of paving stones from its gate to the nearest pavement (ZPATH: its plots in order,
        each with the side it comes in by e, the side it leaves by x, whether a flight stands at that side (fin, fout), and at the last the drop to the street):
        over open grass only (no house, tree, field, pond or flight of steps; scattered flowers give way to it), one level at a time by a flight of steps,
@@ -1938,8 +1977,8 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
       land.forEach(c=>D4.forEach(([a,b])=>{const n=C[c.i+a]?.[c.j+b];if(!n||!id.has(n)||c.bsn||n.bsn||c.wet||n.wet)return;const dh=topY(c)-topY(n);if(dh<.05||dh>.65)return;
         const p=fd(id.get(c)),q=fd(id.get(n)),k=key(p,q);/* a narrow flight up to one house's door (or a flight from a door) reaches only that house, so it does not join the levels: only flights whose top is open ground or a landmark count */
         const sa=stairAt(c,a,b);if((sa&&!sa.mid&&c.o?.k!=='b')||(lsAt(c,a,b)&&c.o?.k!=='b')||n.fst){done.add(k);return}if(!nb.get(p)||!nb.get(q)||rd(c)||bld(n)||c.o?.k==='b'||c.rail||n.rail/* never onto the railway line */)return;
-        const sc=-(bld(c)?8:0)-(n.o?12:0)-(n.t==='field'||n.fld?15:0)+(rd(n)?-6:8)-dh*20-((c.i*7+c.j*13+a*3+b*5)%5)*.1,o=cand.get(k);if(!o||sc>o.sc)cand.set(k,{sc,c,n,a,b})}));
-      cand.forEach((v,k)=>{if(done.has(k))return;if(rd(v.n)){if(!STAIRS.has(v.c))STAIRS.set(v.c,{a:v.a,b:v.b,c:[WX(v.c.i)+.5,WX(v.c.j)+.5]});else return}else addLS(v.c,v.a,v.b);done.add(k)})}
+        const sc=-(bld(c)?8:0)-(n.o?12:0)-(n.t==='field'||n.fld?15:0)+(rd(n)?-6:8)-dh*20-((c.i*7+c.j*13+a*3+b*5)%5)*.1,o=cand.get(k)||[];o.push({sc,c,n,a,b});cand.set(k,o)}));
+      cand.forEach((V,k)=>{if(done.has(k))return;V.sort((p,q)=>q.sc-p.sc);const v=V[0];if(rd(v.n)){if(!STAIRS.has(v.c))STAIRS.set(v.c,{a:v.a,b:v.b,c:[WX(v.c.i)+.5,WX(v.c.j)+.5]});else return}else{addLS(v.c,v.a,v.b);const f=LSTAIR.find(f=>f.c===v.c&&f.a===v.a&&f.b===v.b);if(f)f.alt=V.slice(1).filter(w=>!rd(w.n))/* [stairwidth] its other places, best first */}done.add(k)})}
     /* 「階段から一筆書きで行って、いちばんたどり着きやすい面」: each building's door goes on the face that is quickest to walk to from the way onto its level: the top of a flight
        of steps up to it, or a street on the same level where no flight serves it. One walk over the whole island in quarter plots, from every flight top at once and then on from the streets, gives each spot its distance;
        buildings, trees, groves, water, paddies, the flower field and drops are in the way. Each face's spot is just outside the middle of that face; the nearest wins,
@@ -1983,9 +2022,9 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
     yield;{const D4=[[1,0],[-1,0],[0,1],[0,-1]],nb=(c,a,b)=>C[c.i+a]?.[c.j+b],rdq=q=>!!q&&(q.t==='road'||q.t==='bridge'),blq=q=>!!q&&!!q.o&&(q.o.k==='b'||q.o.k==='lm'),
         wk=q=>!!q&&!isW(q)&&!q.bsn&&!q.wet&&!q.rail/* never along the railway */&&q.t!=='field'&&q.o?.k!=='lm',lv=q=>Math.round(topY(q)*100),
         mo=q=>T.ter==='山あい'&&q.e>=3&&q.t==='grass'&&!q.wet&&!q.pond&&!q.fld&&!q.bsn&&!q.grv&&!q.rail&&!q.fallc&&!TUN.has(q)&&!STAIRS.has(q)&&(!q.o||q.o.k==='t')&&!LSTAIR.some(e=>!e.op&&(e.c===q||nb(e.c,e.a,e.b)===q))/* open mountain */,
-        op=(up,lo)=>mo(up)&&!mo(lo)&&lo.t!=='road'&&up.e===3&&lo.e===2/* up on to the mountain's foot, where its slope meets the town at the flight's top */;
+        mt=q=>T.ter==='山あい'&&q.e>=3&&q.t==='grass'&&(!q.o||q.o.k==='t'),op=(up,lo)=>mo(up)&&!mo(lo)&&lo.t!=='road'&&up.e===3&&lo.e===2/* up on to the mountain's foot, where its slope meets the town at the flight's top */;
       /* the ground reached from the streets: level steps between plots, the shared flights (not a house's own door flight), the bridges along their roads */
-      const reached=()=>{const adj=new Map(),ad=(p,q)=>{if(!p||!q)return;(adj.get(p)||adj.set(p,[]).get(p)).push(q);(adj.get(q)||adj.set(q,[]).get(q)).push(p)};
+      const reached=noM=>{const adj=new Map(),ad=(p,q)=>{if(!p||!q||noM&&(mt(p)||mt(q)))return;/* noM: nothing on the mountain (level 3 and up of a 山あい town, grass or trees) is a way */(adj.get(p)||adj.set(p,[]).get(p)).push(q);(adj.get(q)||adj.set(q,[]).get(q)).push(p)};
         L.all.forEach(c=>{if(!wk(c)&&!rdq(c))return;[[1,0],[0,1]].forEach(([a,b])=>{const n=nb(c,a,b);if(!n||!(wk(n)||rdq(n)))return;
           if(c.t==='bridge'||n.t==='bridge'){const br=c.t==='bridge'?c:n,o=br===c?n:c;if(rdq(o)&&(br.dir==='x'||br.dir===(a?'i':'j')))ad(c,n);return}if(lv(c)===lv(n))ad(c,n)})});
         LSTAIR.forEach(({c,a,b})=>{if(c.o?.k!=='b')ad(c,nb(c,a,b))});STAIRS.forEach((e,c)=>{if(typeof c==='object'&&!e.mid)ad(c,nb(c,e.a,e.b))});L.all.forEach(c=>{if(c.fst)ad(c,nb(c,-c.fst[0],-c.fst[1]))});
@@ -2005,10 +2044,37 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
             const [up,lo,sa,sb]=dh>0?[u,v,a,b]:[v,u,-a,-b];if(rdq(up)||blq(up)||blq(lo)||up.bsn||lo.bsn||lo.t==='bridge'||lo.t==='road'&&STAIRS.has(up))return;
             go(v,1000+(lo.o?12:0)+(lo.fld?15:0)+Math.abs(dh)*20+(mo(lo)||mo(up)&&!op(up,lo)?400:0),[up,sa,sb])})}
         if(!goal){skip.add(c);continue}if(fl(s0))s0.t='grass';
-        for(let v=goal;how.has(v);v=how.get(v)[0]){const e=how.get(v)[1];if(!e)continue;if(e[0]==='f'){e[1].t='grass';continue}const [up,a,b]=e;if(nb(up,a,b).t==='road')STAIRS.set(up,{a,b,c:[WX(up.i)+.5,WX(up.j)+.5],nw:1});else{const k=LSTAIR.length,o=op(up,nb(up,a,b));addLS(up,a,b);if(LSTAIR.length>k)Object.assign(LSTAIR[k],{nw:1},o?{op:1}:{})}}}}
+        for(let v=goal;how.has(v);v=how.get(v)[0]){const e=how.get(v)[1];if(!e)continue;if(e[0]==='f'){e[1].t='grass';continue}const [up,a,b]=e;if(nb(up,a,b).t==='road')STAIRS.set(up,{a,b,c:[WX(up.i)+.5,WX(up.j)+.5],nw:1});else{const k=LSTAIR.length,o=op(up,nb(up,a,b));addLS(up,a,b);if(LSTAIR.length>k)Object.assign(LSTAIR[k],{nw:1},o?{op:1}:{})}}}
+      /* [stairwidth] (issue 327) the open mountain is no way to a door: a door reached only across the mountain's slope (up a flight on to its foot) faces instead the street
+         below it, where it has one (as its neighbours along that street do), and gets its own short flight down the wall; a flight on to the mountain (up from a terrace,
+         or up the wall from a street) that then serves no door is not built. A door with no street below keeps its way over the mountain */
+      {const RM=reached(1).R,fr=()=>L.all.filter(c=>c.o?.k==='b').map(c=>{const [a,b]=doorOf(c);return nb(c,a,b)}).filter(n=>n&&!isW(n)&&n.t!=='road');
+        L.all.forEach(c=>{if(c.o?.k!=='b')return;const [a,b]=doorOf(c),n=nb(c,a,b);if(!n||isW(n)||n.t==='road'||RM.has(n))return;
+          const d=D4.find(([p,q])=>{const m=nb(c,p,q),dh=m?topY(c)-topY(m):0;return !!m&&m.t==='road'&&!m.rail&&dh>.05&&dh<=.65});if(d)c.door={d,path:[]}});
+        /* [stairwidth] (issue 338) a flight that joins two levels of open ground, or a level's wall flight up from a street, stays only where a walk from the streets
+           to something needs it: a front door, a landmark, the footpath, a beach umbrella, a boat or an orchard; one that only joins empty lawn goes, the ones with
+           the least round them first (keeping a flight cannot make another one needless, so one pass leaves none that could go) */
+        {const goals=()=>[...fr(),...L.all.flatMap(c=>c.o?.k==='lm'?D4.map(([a,b])=>nb(c,a,b)).filter(wk):c.o&&!['b','t','lamp'].includes(c.o.k)?[c]:[]),...ZPATH.map(z=>z.c)],zone=s=>{const Z=new Set([s]),q=[s];for(let k=0;k<q.length;k++)D4.forEach(([a,b])=>{const n=nb(q[k],a,b);if(n&&!Z.has(n)&&(wk(n)||rdq(n))&&lv(n)===lv(q[k])){Z.add(n);q.push(n)}});return Z},
+          use=([,,c,n])=>{const G=new Set(goals()),Z=new Set([...zone(c),...zone(n)]);return [...Z].filter(q=>G.has(q)).length};
+        [...LSTAIR.filter(f=>f.c.o?.k!=='b'&&!f.zp).map(f=>[1,f,f.c,nb(f.c,f.a,f.b)]),...[...STAIRS].filter(([c,e])=>typeof c==='object'&&!e.mid&&e.c[0]===WX(c.i)+.5&&e.c[1]===WX(c.j)+.5/* a level's own (not a landmark's, a door's or the footpath's) */).map(([c,e])=>[0,e,c,nb(c,e.a,e.b)])].sort((p,q)=>use(p)-use(q))/* the ones with least round them first */
+          .forEach(([ls,f,c])=>{const R0=reached().R,G=goals().filter(n=>R0.has(n)),k=LSTAIR.indexOf(f),ok=()=>G.every(n=>reached().R.has(n));
+            if(ls){LSTAIR.splice(k,1);if(ok())LSK.delete(c.i+','+c.j+','+f.a+','+f.b);else LSTAIR.splice(k,0,f)}else{STAIRS.delete(c);if(!ok())STAIRS.set(c,f)}})}
+}}
     /* every front door that opens over a drop gets its own way down: to a street below, a short steep flight against the wall that lands right under the door; to open ground below, a broad flight straight out from the door */
     yield;L.all.forEach(c=>{if(c.o?.k!=='b')return;const [a,b]=doorOf(c),n=C[c.i+a]?.[c.j+b];if(!n||isW(n)||n.t==='bridge'||n.bsn||n.rail)return;const dh=topY(c)-topY(n);if(dh<.05||dh>.65)return;
       if(n.t==='road')STAIRS.set(c,{a,b,c:[WX(c.i)+.5,WX(c.j)+.5],mid:1});else if(!(n.o&&(n.o.k==='b'||n.o.k==='lm')))addLS(c,a,b)});
+    /* [stairwidth] no two flights meet: where two would come within LG of each other (a shared flight and a house's own one, down into one plot in an inside corner of a terrace),
+       the shared one goes to the best of its other places on the same two levels that meets none; where it has none, it moves along its face as below.
+       The shared one moves along its face away from the other, just far enough to leave LG of terrace edge between them, its cheek at least 2 cm inside its plot
+       (and clear of a wall flight's notch strip on the plot above or below); a house's own flight stays on its door and the footpath's on the path */
+    {const LG=.12,mv=f=>f.c.o?.k!=='b'&&!f.zp,oth=f=>LSTAIR.filter(g=>g!==f),clash=(f,R)=>oth(f).some(g=>lsMeet(R,lsR(g),LG));
+      LSTAIR.forEach(f=>{if(!f.alt||!mv(f)||!clash(f,lsR(f)))return;const w=f.alt.find(w=>!lsAt(w.c,w.a,w.b)&&!clash(f,lsR(f,w.c,w.a,w.b,0)));if(!w)return;
+        LSK.delete(f.c.i+','+f.c.j+','+f.a+','+f.b);LSK.add(w.c.i+','+w.c.j+','+w.a+','+w.b);f.c=w.c;f.a=w.a;f.b=w.b});
+      LSTAIR.forEach(f=>{if(!mv(f))return;const g=oth(f).find(g=>lsMeet(lsR(f),lsR(g),LG));if(!g)return;const k=f.a?2:0,R=lsR(f),G=lsR(g),u=(f.a?f.c.j:f.c.i)+.5,hw=(R[k+1]-R[k])/2,
+          s=Math.sign(u-(G[k]+G[k+1])/2)||1,o=s*.002+(s>0?G[k+1]+LG-(u-hw):G[k]-LG-(u+hw)),
+          /* a wall flight's notch along the plot's side it moves toward, on the plot above or below, keeps its strip */nt=[f.c,C[f.c.i+f.a]?.[f.c.j+f.b]].some(q=>stairAt(q,f.a?0:s,f.a?s:0)),
+          lim=.5-hw-.02-(nt?.17:0);if(Math.abs(o)>lim||clash(f,lsR(f,f.c,f.a,f.b,o)))return;f.o=o})}
+
     /* no tree stands in anyone's way: the ground at the top and the foot of every flight is kept clear */
     yield;{const clear=q=>{if(q&&q.o&&(q.o.k==='t'||q.o.k==='lamp'||q.o.k==='umb'))q.o=null;/* nor does a flight land in a flooded paddy: that plot stays grass */if(q&&q.t==='field')q.t='grass'};
       LSTAIR.forEach(({c,a,b,nw})=>{if(!nw){clear(C[c.i+a]?.[c.j+b]);clear(c)}});
@@ -2906,11 +2972,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,mix(uShal,uCrest,.5),wSl*.45);diffuseColor
           /* the 進入禁止 plate is fixed to the middle of the bar's street face (as on a road-works barricade), its back 3 mm inside the bar: no post of its own */[px,pz]=P(0,.145);put(TR(new THREE.CylinderGeometry(.065,.065,.026,24).rotateX(Math.PI/2),px,ty+.185,pz,along?Math.PI/2:0),'#e0402f');
           put(TR(new THREE.BoxGeometry(.075,.022,.034),px,ty+.185,pz,along?Math.PI/2:0),'#ffffff',{},false);RVT=0})})}
 
-    /* flights between two terraces: steps stand against the face on the lower ground, climbing along it, with a handrail on the open side */
-    /* broad flights between two levels of open ground: straight out from the face (from the door, where there is one), stone cheeks stepping down either side */
-    yield;RVT=1;LSTAIR.forEach(({c,a,b,zp})=>{const n=C[c.i+a]?.[c.j+b];if(!n)return;const x0=WX(c.i)+.5,z0=WX(c.j)+.5,ty=topY(c),tn=topY(n),H=ty-tn,ns=Math.max(4,Math.ceil(H/.04)),tr=.045,W=zp?.354:.46,ta=b?1:0,tb=a?1:0;
+    /* flights between two levels of open ground: straight out from the face (from the door, where there is one), stone cheeks stepping down either side;
+       [stairwidth] lsW(f) wide, moved along the face by o (away from another flight, see above) */
+    yield;RVT=1;LSTAIR.forEach(f=>{const {c,a,b}=f,o=f.o||0,n=C[c.i+a]?.[c.j+b];if(!n)return;const x0=WX(c.i)+.5+(b?o:0),z0=WX(c.j)+.5+(a?o:0),ty=topY(c),tn=topY(n),H=ty-tn,ns=Math.max(4,Math.ceil(H/.04)),tr=.045,W=lsW(f),ta=b?1:0,tb=a?1:0;
       for(let k=0;k<ns;k++){const d=.5+(k+.5)*tr,h=(ns-k)*H/ns,px=x0+a*d,pz=z0+b*d;box(a?tr+.002:W,h,a?W:tr+.002,px,tn,pz,'#d8d0c2');
-        [-1,1].forEach(sd=>box(a?tr+.002:.035,h+.03,a?.035:tr+.002,px+ta*sd*(W/2+.0175),tn,pz+tb*sd*(W/2+.0175),'#b3aa9b'))}});RVT=0;
+        [-1,1].forEach(sd=>box(a?tr+.002:LSCW,h+.03,a?LSCW:tr+.002,px+ta*sd*(W/2+LSCW/2),tn,pz+tb*sd*(W/2+LSCW/2),'#b3aa9b'))}});RVT=0;
     /* [zoo2] the zoo's footpath (ZPATH): paving stones .36 wide in the landmarks' footpath stone, 3 mm under the grass to 12 mm above it; from under the zoo's ground at the gate
        to the foot (under its first step) or the top of each flight, and on 4 cm into the pavement, or to just short of the retaining wall's cope above the wall flight.
        At a turn the two runs meet edge to edge, so no two tops overlap. In winter, as the heart plaza's way in: damp paving swept down the middle, snow banked along
@@ -3547,9 +3613,9 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
       const lamp=(px,pz)=>{CY(.012,.016,.42,6,'#3b404b',px,0,pz);const b=add(SPH(.03,12,8),lit?winLit:'#eef1f5',px,.43,pz,lit?emis:{});if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(px,.43,pz);sp.scale.setScalar(.5);g.add(sp)}};
       const grass=winter?'#eef2f6':GR[T.season],pave='#e3dccd',RND=rng(T.seed^k.length*7919);
       if(k==='park'){/* neighbourhood park, low-poly (after a reference sheet): a white kerb and a hedge of square clipped blocks all round with a gap at the front; a sign board on wooden posts beside the gap; a paved path of pale tiles to a paved square in the middle; sand play areas behind: a slide (red deck with railings on a green post, blue steps with red handrails, a yellow double chute) on the left, an A-frame swing set with a red and a blue seat on the right; sand at the front right; lawns with white flower boxes, globe lamps, wooden benches, round low-poly trees */
-        const PC={lawnSp:'#a2dc4e',crownSp:'#ff7daf',fl1:'#d85f6c',fl2:'#fbe9e4',fl3:'#d54a52',sand:winter?'#f1eee6':'#f6c47a',hedge:winter?'#e4ebe6':'#5ea245',hedge2:winter?'#d9e2dc':'#559b40',hedge3:winter?'#dfe6e1':'#5a9f43',kerb:'#ecebe6',tile:'#ecdbd3',tileLn:'#dbc8c0',
+        const PC={lawnSp:'#a2dc4e',crownSp:'#ff7daf',fl1:'#d85f6c',fl2:'#fbe9e4',fl3:'#d54a52',sand:winter?'#f1eee6':'#f6c47a',hedge:'#5ea245',hedge2:'#559b40',hedge3:'#5a9f43',kerb:'#ecebe6',tile:'#ecdbd3',tileLn:'#dbc8c0',
           red:'#cd4942',yel:'#f7b900',blu:'#2c5091',post:'#3d9c4e',steel:'#c2cbde',chain:'#8d949c',seatR:'#f36554',seatB:'#407de4',lampC:'#666b7a',wood:'#966534',woodLeg:'#3f4655',
-          box:'#fffff9',bush:winter?'#e9efe9':'#5d993d',signB:'#fffdf7',signP:'#a98671',bark:'#835f4a',};
+          box:'#fffff9',bush:'#5d993d',signB:'#fffdf7',signP:'#a98671',bark:'#835f4a',};
         PC.lawn=winter?'#eef2f6':T.season==='春'?PC.lawnSp:GR[T.season];PC.crown=T.season==='秋'?'#e39a3e':T.season==='春'?PC.crownSp:T.season==='夏'?'#5fb84e':'#6cbf58';
         const GL=.042,GS=.046,GP=.05;/* surface heights: lawn, sand, paving (each a few mm apart, never coplanar) */
         B(1.94,.03,1.94,PC.kerb,0,0,0,{},false);B(1.584,.009,1.584,PC.lawn,0,.033,0,{},false);
@@ -3564,14 +3630,14 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         const sandA=(x0,x1,z0,z1)=>B(x1-x0,.01,z1-z0,PC.sand,(x0+x1)/2,GS-.01,(z0+z1)/2,{},false);/* its foot inside the lawn, 3 mm above the lawn's foot (which is 3 mm above the kerb's top): no face on another */
         sandA(-.8,-.1,-.8,-.1);sandA(.08,.8,-.8,-.1);sandA(.27,.8,.36,.8);
         /* the hedge: square clipped blocks in two greens, a gap at the front for the way in */
-        {const tones=[[],[],[]],blk=(x,y,z,w,h,d,t)=>tones[t].push(new THREE.BoxGeometry(w,h,d).translate(x,y+h/2,z));
+        {const bl=[],blk=(x,y,z,w,h,d,t)=>bl.push([x,y,z,w,h,d,t]);
           /* a raised white ledge under the hedge (four strips, the front one split at the gap), out to the park's edge and level with the paving */
           const ledge=(x0,x1,z0,z1)=>B(x1-x0,GP-.03,z1-z0,PC.kerb,(x0+x1)/2,.03,(z0+z1)/2,{},false);
           ledge(-.97,.97,-.97,-.79);ledge(-.97,-.79,-.79,.79);ledge(.79,.97,-.79,.79);ledge(-.97,-.45,.79,.97);ledge(.09,.97,.79,.97);
           const HP=.09,HW=.088,HT=.068,y0=GP,col=(x,z,i,ax)=>{for(let tier=0;tier<2;tier++)blk(x,y0+tier*HT,z,ax?HW:.1,HT-.002,ax?.1:HW,(i+tier*2)%3)};
           for(let i=0;i<20;i++){const u=-.855+i*HP;col(u,-.86,i,1);if(u<-.45||u>.09)col(u,.86,i+1,1)}
           for(let j=0;j<18;j++){const u=-.765+j*HP;col(-.86,u,j,0);col(.86,u,j+2,0)}
-          [PC.hedge,PC.hedge2,PC.hedge3].forEach((c,t)=>add(BGU.mergeGeometries(tones[t]),c,0,0,0))}
+          if(winter)g.add(hedgeB(bl));else{const tones=[[],[],[]];bl.forEach(([x,y,z,w,h,d,t])=>tones[t].push(new THREE.BoxGeometry(w,h,d).translate(x,y+h/2,z)));[PC.hedge,PC.hedge2,PC.hedge3].forEach((c,t)=>add(BGU.mergeGeometries(tones[t]),c,0,0,0))}}
         /* the name board beside the gap, on two wooden posts on the kerb */
         {const bx=-.6,bz=.94;[-1,1].forEach(e=>B(.024,.24-GP,.024,PC.signP,bx+e*.135,GP,bz,{},false));B(.246,.12,.012,PC.signB,bx,.075,bz,{},false);sign((T.A.first||'みどり')+'公園',PC.signB,'#3a7d44',.23,.105,bx,.135,bz+.0105)}
         /* the slide */
@@ -3593,10 +3659,10 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           [[PC.seatR,-.12],[PC.seatB,.12]].forEach(([c,a2],q)=>{const sw=new THREE.Group();sw.position.set(wx+a2,H,wz);g.add(sw);[-1,1].forEach(e=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.38,4),mat(PC.chain));r.position.set(e*.055,-.19,0);sw.add(r)});
             const seat=new THREE.Mesh(new THREE.BoxGeometry(.14,.02,.065),mat(c));seat.position.y=-.38;seat.castShadow=true;sw.add(seat);anim.push(t=>{sw.rotation.x=Math.sin(t*.0022+q*1.9)*(q?.35:.12)})})}
         /* flower boxes: a white box, green clipped bushes in rows, a blossom on each */
-        const fbox=(x,z,nx,nz)=>{const w=nx*.058+.03,d=nz*.058+.03;B(w,.04,d,PC.box,x,GL-.004,z);B(w-.024,.006,d-.024,winter?'#eef2f5':'#7a5a3e',x,GL+.036,z,{},false);let q=0;
-          for(let i=0;i<nx;i++)for(let j=0;j<nz;j++,q++){const px=x-(nx-1)*.029+i*.058,pz=z-(nz-1)*.029+j*.058;B(.05,.04,.05,PC.bush,px,GL+.036,pz,{},false);
+        const fb=[],fbox=(x,z,nx,nz)=>{const w=nx*.058+.03,d=nz*.058+.03;B(w,.04,d,PC.box,x,GL-.004,z);B(w-.024,.006,d-.024,winter?'#eef2f5':'#7a5a3e',x,GL+.036,z,{},false);let q=0;
+          for(let i=0;i<nx;i++)for(let j=0;j<nz;j++,q++){const px=x-(nx-1)*.029+i*.058,pz=z-(nz-1)*.029+j*.058;if(winter)fb.push([px,GL+.039,pz,.05,.037,.05,q]);else B(.05,.04,.05,PC.bush,px,GL+.036,pz,{},false);
             if(!winter)add(new THREE.IcosahedronGeometry(.02,0),[PC.fl1,PC.fl2,PC.fl3][(q+i)%3],px,GL+.076+.015,pz,{flatShading:true},false)}};
-        fbox(-.685,.12,3,2);fbox(.155,.52,3,2);fbox(.62,.28,3,2);
+        fbox(-.685,.12,3,2);fbox(.155,.52,3,2);fbox(.62,.28,3,2);if(winter)g.add(hedgeB(fb));
         /* globe lamps */
         const glamp=(x,z,y0=GL)=>{B(.06,.045,.06,PC.lampC,x,y0-.004,z);add(new THREE.CylinderGeometry(.012,.015,.335,12),PC.lampC,x,y0+.04+.1675,z,{flatShading:false});/* a round post, its top (.375) 19 mm inside the globe */const b=add(new THREE.IcosahedronGeometry(.046,2),lit?winLit:'#fafafa',x,y0+.36+.042,z,lit?Object.assign({flatShading:true},emis):{flatShading:true,emissive:'#ffffff',emissiveIntensity:.4},false);if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(x,y0+.4,z);sp.scale.setScalar(.5);g.add(sp)}};
         glamp(-.7,-.06);glamp(-.02,.24,GP);glamp(.74,.14);
@@ -3718,7 +3784,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         [[-.6,.7],[-.32,.86],[.56,.8],[.9,.2]].forEach(([x,z])=>flag(x,z));
         const planter=(px,pz,w)=>{B(w,.04,.075,'#e3e1de',px,Y0,pz);B(w-.016,.022,.06,winter?'#eef2f5':SC.plg,px,Y0+.04,pz,{},false);if(!winter)for(let q=0;q<Math.round(w/.035);q++)add(new THREE.IcosahedronGeometry(.011,0),['#f48fb1','#ffffff','#f7a8c4'][q%3],px-w/2+.02+q*.035,Y0+.07,pz+(q%2?.012:-.012),{flatShading:true},false)};
         planter(-.27,.7,.15);planter(.28,.78,.15);planter(.62,.6,.15);
-        const hedge=(px,pz,w,d)=>{B(w,.016,d,'#e3e1de',px,Y0,pz,{},false);B(w-.012,.05,d-.012,winter?'#eef2f5':SC.hedge,px,Y0+.016,pz)};
+        const hedge=(px,pz,w,d)=>{B(w,.016,d,'#e3e1de',px,Y0,pz,{},false);if(winter)g.add(hedgeB([[px,Y0+.016,pz,w-.012,.05,d-.012,0]]));else B(w-.012,.05,d-.012,SC.hedge,px,Y0+.016,pz)};
         hedge(-.78,.92,.3,.07);B(.2,.035,.05,'#c3c8cf',-.42,Y0,.95);hedge(-.26,.95,.1,.07);hedge(.27,.95,.1,.07)/* clear of the way out (|x|<.2) */;hedge(.93,.6,.07,.3);
         [[.64,.93],[.62,.68]].forEach(([px,pz])=>{/* off the line from the doors to the street */benchG(g).add(B(.12,.012,.04,SC.bench,px,Y0+.03,pz,{},false),...[-1,1].map(s=>B(.012,.03,.032,'#7a6a58',px+s*.045,Y0,pz,{},false)))});
         const ltree=(px,pz,h)=>{if(winter){const tm=WT.grp(null,Math.abs(Math.round(px*97+pz*31)),h*1.04,.29,'small');tm.position.set(px,Y0,pz);g.add(tm);return}CY(.018,.024,h*.42,6,SC.trunk,px,Y0,pz);const cr=add(new THREE.IcosahedronGeometry(h*.3,1),T.season==='秋'?'#e3a04a':SC.tree,px,Y0+h*.42+h*.3,pz,{flatShading:true});cr.scale.y=1.08};
@@ -3945,7 +4011,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           runs.forEach(P=>{const cum=[0];for(let k=1;k<P.length;k++)cum.push(cum[k-1]+P[k].distanceTo(P[k-1]));const L=cum[cum.length-1],nS=Math.ceil(L/.02);
             add(bend(new THREE.BoxGeometry(L+.02,.05,.15,nS,1,1),P,.125,true),'#ece6dc',0,0,0);add(bend(new THREE.BoxGeometry(L+.026,.01,.158,nS,1,1),P,.158,true),'#f6f2ec',0,0,0,{},false);
             /* the hedge: lobes (high on the heart) round and flowering, the sides clipped blocks */
-            const hi=P.map(p=>-(p.y-OZ)>.18*SC);let k0=0;for(let k=1;k<=P.length;k++){if(k===P.length||hi[k]!==hi[k0]){const sub=P.slice(k0,Math.min(P.length,k+1));if(sub.length>2){const sl=sub.reduce((s2,p,i)=>i?s2+p.distanceTo(sub[i-1]):0,0);const hm=hedgeM(sl,hi[k0]?.11:.1,.11,hi[k0],hi[k0]?'round':'box');const m=new THREE.Mesh(bend(hm.geometry.clone(),sub,.158),hm.material);m.castShadow=m.receiveShadow=true;g.add(m)}k0=k}}})}
+            const hi=P.map(p=>-(p.y-OZ)>.18*SC);let k0=0;for(let k=1;k<=P.length;k++){if(k===P.length||hi[k]!==hi[k0]){const sub=P.slice(k0,Math.min(P.length,k+1));if(sub.length>2){const sl=sub.reduce((s2,p,i)=>i?s2+p.distanceTo(sub[i-1]):0,0);const hm=hedgeM(sl,hi[k0]?.11:.1,.11,hi[k0],hi[k0]?'round':'box');const m=new THREE.Mesh(bend(winter?hwFit(hm.geometry,sl):hm.geometry.clone(),sub,.158),hm.material);m.castShadow=m.receiveShadow=true;g.add(m)}k0=k}}})}
         {
           /* the heart HS(1) as a polygon (the same four cubics, evenly spaced along them) and its exact inward offsets: the sharp tip clipped where the two sides meet, a round join at the cleft */
           const HL=(()=>{const bz=(p0,p1,p2,p3,t)=>{const u=1-t;return [u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]};
@@ -5120,7 +5186,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         tree(-.84,.02,.45,T.season==='秋'?'#d9452b':undefined);tree(-.8,.86,.4);person(.05,.7,'#2b4a7a');person(-.1,.4,'#e86f9a',.9)}
       else if(k==='library'){/* library, low-poly (after a reference sheet): a white kerb, a lawn with hedges of clipped blocks along the sides and the front (open in front of the entrance), a tiled forecourt; a two-storey block: the ground floor a blue glass curtain wall in dark frames between a cream end wall and an ochre corner post, a projecting entrance with glass double doors under a white canopy and two steps; the upper floor clad in vertical timber slats under a white band, a long blue awning along the front and a blue board with an open-book mark and 図書館; a flat white roof with three blue skylights and a green strip; in the forecourt an open-book sculpture on a stone plinth, benches, globe lamps, tulip planters, a blue sign stand, pink round trees */
         const wall='#fbe6d4',wood='#b4865a',blu='#3d84d4',frame='#6b717c',white='#fffbf8',glz=lit?winLit:'#78b6e8',dglz=lit?winLit:'#5a90bc',go=lit?emis:{roughness:.3},kerb='#f7f5f1',E=(c,k=c===white?.7:.14)=>lit?{}:{emissive:c,emissiveIntensity:k};
-        const lawn=winter?'#eef2f6':mix(GR[T.season],'#c8f590',.45),hedge=winter?'#e4ebe6':'#56a63c',hedge2=winter?'#d9e2dc':'#4fa03b';
+        const lawn=winter?'#eef2f6':mix(GR[T.season],'#c8f590',.45),hedge='#56a63c',hedge2='#4fa03b';
         B(1.94,.03,1.94,kerb,0,0,0,E(kerb),false);B(1.84,.012,1.84,lawn,0,.03,0,{},false);/* lawn top .042 */
         /* tiled forecourt (with a path out through the front hedge) */
         const Z0=-.41,D=.7,FZ=Z0+D/2;/* building footprint z -.76..-.06 */
@@ -5129,10 +5195,10 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           const pv=(x0,x1,z0,z1)=>{const t2=tx.clone();t2.needsUpdate=true;t2.repeat.set((x1-x0)/.24,(z1-z0)/.24);const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial(Object.assign({map:t2,roughness:.95},lit?{}:{emissive:'#fbdcc8',emissiveIntensity:.06})));m.position.set((x0+x1)/2,.047,(z0+z1)/2);m.receiveShadow=true;g.add(m)};
           pv(-.7,.76,FZ,.81);pv(-.16,.24,.81,.92)}
         /* hedges of clipped blocks: along both sides of the forecourt and across the front, open at the path */
-        const hb=(x,z,w,h,d,i)=>B(w,h,d,i%2?hedge:hedge2,x,.04,z);
+        const hl=[],hb=(x,z,w,h,d,i)=>winter?hl.push([x,.04,z,w,h,d,i]):B(w,h,d,i%2?hedge:hedge2,x,.04,z);
         for(let q=0;q<8;q++){const u=-.02+q*.106;hb(-.86,u,.1,q%3==1?.1:.12,.1,q);hb(.86,u,.1,q%3==2?.1:.12,.1,q+1)}
         for(let q=0;q<2;q++){hb(-.86+q*.11,.86,.1,.12,.1,q);hb(.86-q*.11,.86,.1,.12,.1,q+1)}
-        B(.36,.05,.08,hedge,-.34,.04,.87);B(.452,.05,.08,hedge,.468,.04,.87);
+        hb(-.34,.87,.36,.05,.08,1);hb(.468,.87,.452,.05,.08,1);if(winter)g.add(hedgeB(hl));
         /* ground floor: a cream end wall, the blue curtain wall recessed under the upper floor, an ochre corner post */
         const GH=.3;B(1.34,GH,D-.1,wall,0,.04,Z0-.05,E(wall));/* core, front at FZ-.1 */
         B(.16,GH,D,wall,-.64,.04,Z0,E(wall));
@@ -6657,7 +6723,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
     const cur=new Set(W.children),list=M.kids.filter(o=>M.wholes.has(o)||cur.has(o));W.children.forEach(o=>{if(!M.kids.includes(o))list.push(o)});
     W.children.length=0;list.forEach(o=>{o.parent=W;W.children.push(o)});
     M.wholes.forEach(o=>o.updateMatrixWorld(true));M.srcs.forEach(([o,v])=>{o.visible=v});M.hid.forEach(o=>{o.visible=true});
-    M.isave.forEach(([im,arr,fc])=>{im.instanceMatrix.array.set(arr);im.instanceMatrix.needsUpdate=true;im.frustumCulled=fc});M.pops.forEach(p=>p.o.scale.copy(p.s))};
+    M.isave.forEach(([im,arr,fc])=>{im.instanceMatrix.array.set(arr);im.instanceMatrix.needsUpdate=true;im.frustumCulled=fc;/* [instcull] bounds the renderer may have taken from the reveal's zero matrices are dropped: they are made again from the real ones at the next draw */im.boundingSphere=im.boundingBox=null});M.pops.forEach(p=>p.o.scale.copy(p.s))};
   /* stop at once (a new town is being built): the old one is put back first; its 「できました」 is not shown */
   R3.rvStop=()=>{upAt=0;up=true;if(PRE){land(PRE);PRE=null}if(!RV)return;const r=RV;RV=null;land(r.M)};
   /* how much higher the birds fly: .9 from a new build until the landing, then gliding back down over 1.4 s */
