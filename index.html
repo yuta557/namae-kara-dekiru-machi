@@ -1095,7 +1095,7 @@ function render3D(T,on,done){if(R3.ready)R3.make(T,on,done);else R3.pending=[T,o
   const fitS=(k,foot,h)=>{const z=MODELS[k]?.size;if(!z)return 1;return h?h/z.y:foot/Math.max(z.x,z.z)};
   {const rt=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4});composer=new PP[0].EffectComposer(renderer,rt);composer.addPass(new PP[1].RenderPass(scene,camera));
    bloom=new PP[2].UnrealBloomPass(new THREE.Vector2(256,256),.8,.55,.86);composer.addPass(bloom);composer.addPass(new PP[3].OutputPass());}
-  controls.enablePan=true;controls.screenSpacePanning=false;controls.enableDamping=true;controls.dampingFactor=.08;controls.rotateSpeed=.55;controls.zoomSpeed=.9;controls.autoRotateSpeed=1.04;
+  controls.enablePan=true;controls.screenSpacePanning=false;controls.enableDamping=true;controls.dampingFactor=.08;controls.rotateSpeed=.55;controls.zoomSpeed=.9;controls.autoRotateSpeed=2/* one turn in 30 s by the clock: draw() passes the time since the last frame */;
   const POLAR=THREE.MathUtils.degToRad(56);controls.minPolarAngle=THREE.MathUtils.degToRad(28);controls.maxPolarAngle=THREE.MathUtils.degToRad(80);
   const hemi=new THREE.HemisphereLight(0xffffff,0x777777,1.2);scene.add(hemi);
   const sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;sun.shadow.radius=2.5;scene.add(sun,sun.target);
@@ -6592,7 +6592,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
   R3.build=T=>{const g=R3.buildGen(T),own=()=>R3.busy===g,ms=()=>opMoves()?12:1e9;R3.busy=g;slices(g,own,()=>slices(warmGen(),own,()=>{R3.busy=null},ms),ms)};
 
   /* ---- camera, controls ---- */
-  let rotLeft=0,zoomTo=null,edgeD=1,zf=null,zd=0;
+  let rotLeft=0,zoomTo=null,edgeD=1,zf=null,zd=0,lastT=0,spinK=0;
   function resetPose(cam,need){const az=Math.PI/4,t=new THREE.Vector3(0,-N*.22,0);cam.position.set(Math.sin(POLAR)*Math.sin(az)*need,Math.cos(POLAR)*need,Math.sin(POLAR)*Math.cos(az)*need).add(t);cam.lookAt(t)}
   function fit(reset){const w=host.clientWidth||1,h=host.clientHeight||1;renderer.setSize(w,h,false);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);camera.aspect=w/h;
     const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),wide=Math.max(N*1.08/(2*t),N*1.5/(2*t*Math.max(1,camera.aspect))),ed=wide*.26*(camera.aspect<1?.8:1),mn=ed*0.087/.26;let need=Math.max(N*1.08/(2*t),N*1.5/(2*t*camera.aspect));
@@ -6833,13 +6833,16 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
     if(RV.first)RV.first=false;else{RV.sd+=(Math.min(raw,1/20)-RV.sd)*.35;RV.t+=RV.sd}
     if(RV.t<DUR){move(RV.M,RV.t);return}const r=RV;RV=null;land(r.M);upAt=performance.now();r.done&&r.done()};
   }
-  function frame(t){requestAnimationFrame(frame);if(!world||R3.busy||document.hidden||!onScreen)return;draw(t)}
+  /* a frame not drawn (hidden, off screen, building) restarts the clock, so the turn never jumps on return */
+  function frame(t){requestAnimationFrame(frame);if(!world||R3.busy||document.hidden||!onScreen){lastT=0;return}draw(t)}
   function draw(t){
     if(Math.abs(rotLeft)>1e-4){const st=reduce.matches?rotLeft:rotLeft*.14;rotLeft-=st;camera.position.sub(controls.target).applyAxisAngle(up,st).add(controls.target)}
     if(zoomTo!==null){const d=camera.position.distanceTo(controls.target),nd=reduce.matches?zoomTo:d+(zoomTo-d)*.16;camera.position.sub(controls.target).setLength(nd).add(controls.target);if(Math.abs(nd-zoomTo)<.01)zoomTo=null}
     /* when zoomed in, look at the town rather than the rock below it */
     {const d=camera.position.distanceTo(controls.target),f=Math.min(1,Math.max(0,(d-edgeD)/(controls.maxDistance-edgeD))),lo=THREE.MathUtils.smoothstep(controls.getPolarAngle(),POLAR,controls.maxPolarAngle),ty=THREE.MathUtils.lerp(.35,-N*.22*(1-lo)+mtDY,f),dy=ty-controls.target.y;controls.target.y+=dy;camera.position.y+=dy}
-    controls.autoRotate=controls.autoRotate&&!reduce.matches;controls.update();panTick();
+    controls.autoRotate=controls.autoRotate&&!reduce.matches;
+    /* the turn follows the clock, not the frame count, so it keeps one speed whatever the screen's frame rate; a spin eases in over its first 1.5 s */
+    {const dt=lastT?Math.min(.25,Math.max(0,t-lastT)/1000):0;lastT=t;spinK=controls.autoRotate?Math.min(1,spinK+dt/1.5):0;controls.update(dt*spinK*spinK*(3-2*spinK))}panTick();
     /* lowered to the island's edge, the eye lifts a little toward the sky, where the moon and the stars hang above the horizon */{const lo=THREE.MathUtils.smoothstep(controls.getPolarAngle(),THREE.MathUtils.degToRad(66),controls.maxPolarAngle);if(lo>0)camera.rotateX(lo*.15)}
     R3.rvTick();if(world)TUNU.uInvW.value.copy(world.matrixWorld).invert();
     if(!reduce.matches)(R3.still?anim.filter(f=>f.live):anim).forEach(f=>f(t));fade.forEach(f=>f());
