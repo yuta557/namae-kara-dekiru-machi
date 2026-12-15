@@ -1210,13 +1210,14 @@ const bedT2L=mk('timber2',({w,d,shape,h,r,P,season})=>{
   /* everything scales with the bed: at the library's sizes s=1 (the original), at the fountain's .38 bed about 2.6x */
   const s=Math.min(3.6,Math.max(1,Math.min(a,b)/.05)),f=domeF(-a,a,b,soilY,.018);
   const G=['#3f7d34','#4a8b3b','#376f2e'];
-  hexPts(r,a,b,.022*s,(x,z)=>inside('box',x,z,a-.004,b-.004)).forEach(([x,z])=>{const rr=Math.min((.012+r()*.004)*s*.85,b*.9);P.put(pick(r,G),puff(ICO1,rr,.6,x,f(x,z)-rr*.1,z,r()*6))});
+  /* every leaf puff is kept with its faces, so each bloom can be set down on the leaves under it: never through them, never above them */const GP=[],Q=[],leaf=(c,g)=>{const p=g.attributes.position,F=[],A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<p.count;i+=3){A.fromBufferAttribute(p,i);B.fromBufferAttribute(p,i+1);C.fromBufferAttribute(p,i+2);const n=B.clone().sub(A).cross(C.clone().sub(A)).normalize();F.push([n.x,n.y,n.z,n.dot(A)]);[A,B,C].forEach(v=>{x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);z0=Math.min(z0,v.z);z1=Math.max(z1,v.z)})}GP.push([x0,x1,z0,z1,F]);P.put(c,g)},top=(x,z)=>{let best=-Infinity;for(const [x0,x1,z0,z1,F] of GP){if(x<x0||x>x1||z<z0||z>z1)continue;let lo=-Infinity,hi=Infinity;for(const [nx,ny,nz,d] of F){const e=d-nx*x-nz*z;if(Math.abs(ny)<1e-9){if(e<0){hi=-Infinity;break}continue}if(ny>0)hi=Math.min(hi,e/ny);else lo=Math.max(lo,e/ny)}if(hi>=lo&&hi>best)best=hi}/* the sleepers' tops are under the blooms leaning over them */if((Math.abs(x)>a||Math.abs(z)>b)&&Math.abs(x)<w/2+.001&&Math.abs(z)<d/2+.001)best=Math.max(best,kh);return best},/* the height that sets a bloom (discT's outline, cupped, turned to dir) down on the highest leaf under its petals */seat=(n,inner,R,dir,x,y,z)=>{const q=new THREE.Quaternion().setFromUnitVectors(UP,dir),v=new THREE.Vector3(),m=n*4;let lift=-Infinity;for(let i=0;i<m;i++){const an=i/m*TAU,rr=inner+(1-inner)*Math.sqrt(Math.sin(Math.PI*(i%4)/4));for(const k of [0,.25,.5,.75,1]){const u=rr*k;v.set(Math.cos(an)*u*R,.0022*u*u,-Math.sin(an)*u*R).applyQuaternion(q);const t=top(x+v.x,z+v.z);if(t>-Infinity)lift=Math.max(lift,t+.0004-(y+v.y))}}return lift>-Infinity?y+lift:y};hexPts(r,a,b,.022*s,(x,z)=>inside('box',x,z,a-.004,b-.004)).forEach(([x,z])=>{const rr=Math.min((.012+r()*.004)*s*.85,b*.9);leaf(pick(r,G),puff(ICO1,rr,.6,x,f(x,z)-rr*.1,z,r()*6))});
   const C=SEA(season,{春:['#f0559a','#fffaf2','#ffd23a'],夏:['#ef3e5a','#fffaf2','#ff9b2a'],秋:['#e8641c','#ffd23a','#a8233f']}),EYE=c=>c==='#ffd23a'||c==='#ff9b2a'?'#c96f1f':'#ffd84a';
   const drift=(x,z)=>{const u=(x/a)*.8+(z/b)*.6+(r()-.5)*.12;return C[u<-.35?0:u<.45?1:2]},R=.0088*s;
-  hexPts(r,a,b,R*1.95,(x,z)=>inside('box',x,z,a-R*.6,b-R*.6),.15).forEach(([x,z])=>{if(r()<.05)return;const col=drift(x,z);bloom(P,col,EYE(col),5,R*(.9+r()*.2),x,f(x,z)+.006*s,z,tilt(r,.6),.5,R*.3)});
+  hexPts(r,a,b,R*1.95,(x,z)=>inside('box',x,z,a-R*.6,b-R*.6),.15).forEach(([x,z])=>{if(r()<.05)return;const col=drift(x,z),RR=R*(.9+r()*.2);Q.push([col,RR,x,f(x,z)+.006*s,z,tilt(r,.6),R*.3])});
   /* blooms leaning over the sleepers */
   const pr=perim(rrP(w-2*t,d-2*t,.004));for(let q=R;q<pr.L;q+=R*2.7){const p=pr.at(q);if(Math.abs(p.x)>a-.01&&Math.abs(p.z)>b-.01)continue;const col=drift(p.x,p.z),x=p.x+p.nx*t*.2,z=p.z+p.nz*t*.2;
-    P.put('#4a8b3b',puff(ICO0,R*.7,.7,x,kh+.002,z,r()*6));bloom(P,col,EYE(col),5,R*.9,x+p.nx*R*.2,kh+.006,z+p.nz*R*.2,new THREE.Vector3(p.nx*.8,1,p.nz*.8).normalize(),.5,R*.28)}
+    const dir=new THREE.Vector3(p.nx*.8,1,p.nz*.8).normalize(),bx=x+p.nx*R*.2,by=kh+.006,bz=z+p.nz*R*.2,lr=R*.7,lh=Math.sqrt(lr*lr*(dir.x*dir.x+dir.z*dir.z)+lr*lr*.49*dir.y*dir.y)+.0004;leaf('#4a8b3b',puff(ICO0,lr,.7,bx-dir.x*lh,by-dir.y*lh,bz-dir.z*lh,r()*6));Q.push([col,R*.9,bx,by,bz,dir,R*.28])}
+  Q.forEach(([col,RR,x,y,z,dir,er])=>bloom(P,col,EYE(col),5,RR,x,seat(5,.5,RR,dir,x,y,z),z,dir,.5,er));
 });
 /* small beds keep the original sleeper bed; from .2 across the large one, whose blooms and leaves grow with it */
 /* a foliage (or snow) carpet of puffs over a soil rectangle */
@@ -1269,7 +1270,7 @@ const bedWinter=mkW('w_viola',({w,d,h,r,P})=>{const {kh,A,B}=wBox(P,r,w,d,h),hf=
     for(let q=0;q<4;q++){const a=q/4*TAU+r(),o=q?.0055:0;P.put(q%2?'#3d6b37':'#4a7a3f',puff(ICO1,.0062+r()*.0015,.5,x+Math.cos(a)*o,y+.0012,z+Math.sin(a)*o,r()*6))}
     const nf=1+Math.floor(r()*3),a0=r()*TAU;for(let q=0;q<nf;q++){const a=a0+q/nf*TAU,el=.95+r()*.15,dir=new THREE.Vector3(Math.cos(a)*Math.sin(el),Math.cos(el),Math.sin(a)*Math.sin(el)),
       fx=x+Math.cos(a)*.0045,fz=z+Math.sin(a)*.0045,fy=y+.0085+r()*.002;wStem(P,'#4a7a3f',.0007,.0006,fx-dir.x*.004,y+.002,fz-dir.z*.004,fy-y-.002);bloom(P,col,eye,5,fr,fx,fy,fz,dir,.5,fr*.32)}});
-},['#f7cf2e','#fbf7ee','#5b3f9e','#f39a2b']);
+},['#f7cf2e','#fbf7ee','#5b3f9e','#f39a2b','#3d6b37','#4a7a3f']);
     const f=(w,d,shape='box',h=.055)=>WINTER?bedWinter(w,d,shape,h):Math.min(w,d)<.2?bedTimber(w,d,shape,h):bedT2L(w,d,shape,h);f.cascade=bedCascade;return f})();
   const BED=new Map();
   const bedM=(w,d,shape='box',h=.055)=>{const key=[Math.round(w*200),Math.round(d*200),shape,Math.round(h*400),WINTER].join();let G=BED.get(key);
@@ -1947,6 +1948,15 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
        narrow joints (延段 granite at a temple, large dressed stones at a castle, setts at an onsen, red brick at the Western-style ones; none on a park's 真砂土), an edging along both sides
        (kerb stones, a brick course, timber in a park) a little into the ground. In winter the walking line is cleared: the stones a little darker with a faint sheen, snow left in the joints, soft rounded
        banks over the edging. W maps the path's own (u across, v along) to the plan; u0..u1 by v0..v1 the bed, e0..e1 where the edging and the stones run; y the ground; kept out of the app's snow cover */
+    /* [walkmat] the city hall's walk of granite setts (its own, in the landmark, and the footpath on from it to the street's pavement: one stone all the way):
+       SETT its stone, joints and finish, SETTC whether it is kept clear of snow (WMV 2: heated in winter, a little darker and wet; WMV 1: it takes the snow like the forecourt).
+       setts: the footpath part, from v0 to v1 across u0..u1, its top h over the ground y, the same material as the hall's part, cross joints every .08 in step with the hall's up to j1
+       (here as narrow strips between the slabs, .5 mm down: no face lies in the slabs' top or the ground's) */
+    const WMV=2,SETTC=winter&&WMV===2,SETT=SETTC?['#b9b2a6','#a49d91',{roughness:.6}]:['#d2ccc1','#c3bcb0',{roughness:.9}],
+      setts=(W,u0,u1,v0,v1,j1,y,h)=>{const bx=(a0,a1,b0,b1,y0,y1)=>{const p=W(a0,b0),r=W(a1,b1);return new THREE.BoxGeometry(Math.abs(r[0]-p[0]),y1-y0,Math.abs(r[1]-p[1])).translate((p[0]+r[0])/2,(y0+y1)/2,(p[1]+r[1])/2)},
+        mk=(G,c,o)=>{const m=new THREE.Mesh(BGU.mergeGeometries(G,false),mat(c,o));m.receiveShadow=true;if(SETTC)m.userData.nosnow=1;world.add(m)},J=[],
+        S=[];let a=v0;for(let v=-.08;v<j1-.002;v+=.08)if(v>v0+.004){S.push(bx(u0,u1,a,v-.002,y-.003,y+h));J.push(bx(u0,u1,v-.002,v+.002,y-.003,y+h-.0005));a=v+.002}
+        S.push(bx(u0,u1,a,v1,y-.003,y+h));mk(S,SETT[0],SETT[2]);if(J.length)mk(J,SETT[1],{})};
     const PV7={temple:'nobe',castle:'kiri',onsen:'yu',clock:'renga',fountain:'renga',library:'renga',arcade:'renga',park:'tsuchi',lookout:'tsuchi',zoo:'tsuchi'},PK7={nobe:['#d2ccc1','#aea89c','#c2bcb0',0.01,0.03],kiri:['#ece5d9','#c9bfad','#ddd4c4',0.009,0.032],yu:['#bfb8ab','#9e988c','#aaa396',0.009,0.028],renga:['#cf8a69','#eadfd2','#b8735a',0.006,0.026],tsuchi:['#dbc69e','#dbc69e','#a58262',0,0.022]},
       wayP=(W,u0,u1,v0,v1,e0,e1,y,h,c,lm,seed,k0=e0,k1=e1)=>{const k=PV7[lm]||'ilb',[cS,cB,cE,g,ew]=PK7[k]||[c,'#bdb8ad','#e7e3db',.008,.024],q=rng(seed),G=[],tc=new THREE.Color(),alZ=Math.abs(W(0,1)[1]-W(0,0)[1])>.5,
         tone=(col,d)=>'#'+new THREE.Color(col).offsetHSL(0,0,d).getHexString(),
@@ -1990,14 +2000,14 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
         /* a footpath from v0 to v1 across u0..u1, h high, in its stone c, in the landmark's own paving (wayP): it starts at the landmark's foot (the bed 2.5 mm past its bottom step, the edging, stones
            and banks 6 mm past it) and the edging and stones stop 4 mm short of the street's pavement */
         FT=[],FP=(u0,u1,v0,v1,h,c)=>{const ft=FT[0]||(FT[0]=lgFoot(W,S,vEnd,y)),b0=Math.max(v0,ft(u0,u1,v0,0)+.0025),e0=Math.max(v0-.004,ft(u0,u1,v0,.005)+.006),k0=Math.max(e0,ft(u0,u1,v0,.035)+.006);if(u1-u0<.002||v1-b0<.002)return;
-          wayP(W,u0,u1,b0,v1,e0,Math.min(v1,vr)-.004,y,h,c,R.lm,hash(R.lm+R.gi*31+R.gj+u0),k0)},vEnd=flat?vr+.04:S/2;
+          if(R.lm==='hall'){setts(W,u0,u1,v0+.0005,v1,Math.min(v1,vr)-.004,y,h);return}wayP(W,u0,u1,b0,v1,e0,Math.min(v1,vr)-.004,y,h,c,R.lm,hash(R.lm+R.gi*31+R.gj+u0),k0)},vEnd=flat?vr+.04:S/2;
       /* a driveway: the street's asphalt in a ramp from the landmark's own drive (top: its height at the plot's edge; the ramp starts 3 mm under its end, wherever that is, 1.5 mm lower) to the street, with no step anywhere: across a forecourt it falls evenly
          to 4 mm over the ground, then over the cut-down kerb on to the street, its end 3 mm under the street's surface so the two meet in a line; kerbed along both sides across a forecourt,
          the kerbs following the ramp 2 cm above it (they start 2.5 mm further under the landmark's own forecourt than the ramp); the forecourt part is 2.5 mm wider than the rest (its sides under the kerbs)
          and runs on 6 mm under it, so no face of the one lies in the other's plane */
       const asph=capC({t:'road'}),kb='#dcdcd8',fore=flat&&vr>S/2+.5,
-        ramp=(u0,u1,v0,v1,h0,h1,col,T=.03)=>{const L=v1-v0,th=Math.atan2(h0-h1,L),[X,Z]=W((u0+u1)/2,(v0+v1)/2);box(u1-u0,T,L/Math.cos(th),X,y+(h0+h1)/2-T/2/Math.cos(th)-T/2,Z,col,{},a.f,false,th)},
-        drive=(u0,u1,top)=>{if(!flat)return;const kz=sp.k||.003,v0=S/2-kz,h0=top-.0015,hk=fore?.004:h0;if(fore)ramp(u0-.0065,u1+.0065,v0,vr+.006,h0,hk-.006*(h0-hk)/(vr-v0),asph);ramp(u0-.004,u1+.004,fore?vr:v0,vr+.134,hk,-.003,asph);
+        ramp=(u0,u1,v0,v1,h0,h1,col,T=.03,own)=>{const L=v1-v0,th=Math.atan2(h0-h1,L),[X,Z]=W((u0+u1)/2,(v0+v1)/2),Y=y+(h0+h1)/2-T/2/Math.cos(th)-T/2;if(own){const m=new THREE.Mesh(TR(new THREE.BoxGeometry(u1-u0,T,L/Math.cos(th)),X,Y+T/2,Z,a.f,th),own);m.receiveShadow=true;m.userData.nosnow=1;world.add(m);return}box(u1-u0,T,L/Math.cos(th),X,Y,Z,col,{},a.f,false,th)},
+        drive=(u0,u1,top)=>{if(!flat)return;const kz=sp.k||.003,v0=S/2-kz,h0=top-.0015,hk=fore?.004:h0;/* [walkmat] the city hall's driveway in its car park's asphalt (own: a mesh of its own, kept clear of snow as the car park is) */const own=R.lm==='hall'?mat('#8d9096',{roughness:.9}):null;if(fore)ramp(u0-.0065,u1+.0065,v0,vr+.006,h0,hk-.006*(h0-hk)/(vr-v0),asph,.03,own);ramp(u0-.004,u1+.004,fore?vr:v0,vr+.134,hk,-.003,asph,.03,own);
           if(fore)[[u0-.024,u0],[u1,u1+.024]].forEach(([k0,k1])=>ramp(k0,k1,v0-.0025,vr+.003,top+.02,.024,kb,.06))};
       /* lv (the hospital): the landmark lays its own way in -- asphalt, kerbs, walk and the wedge over the street's dropped kerb -- on to the carriageway (lgWay); here only
          its footpaths' own ends are left (none: its walk is its own too) */
@@ -3992,6 +4002,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           const q=rng(T.seed^0x5c1e),NK=28,im=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:lit?'#c9d6ea':'#ffffff',transparent:true,opacity:.9,depthWrite:false}),NK);
           im.boundingSphere=new THREE.Sphere(V(0,.86,0),.16);im.renderOrder=3;g.add(im);
           const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=V(0,0,0),sp=[...Array(NK)].map((_,k)=>{const a=k<4?null:crownA[k%8],u=.04+q()*.3,o=a?a.getPoint(u):V(0,.86,0);return {o:o.add(V((q()-.5)*.02,(q()-.5)*.012,(q()-.5)*.02)),ph:q()*6.283,w:1.6+q()*1.4}});
+          /* [walkmat] from the start at their own place and tiny size (not unit octahedra at the middle, which a footpath took for something in its way) */sp.forEach((d,i)=>{M.compose(d.o,Q,S.setScalar(1e-5));im.setMatrixAt(i,M)});
           anim.push(t=>{const s=t*.001;sp.forEach((d,i)=>{M.compose(d.o,Q,S.setScalar(.007*Math.pow(Math.max(0,Math.sin(s*d.w+d.ph)),6)+1e-5));im.setMatrixAt(i,M)});im.instanceMatrix.needsUpdate=true})}
         {/* the pool is calm: a narrow soft band of white water where the sheet lands, fading out both ways */
           const bG=new THREE.RingGeometry(.244,.29,48,1).rotateX(-Math.PI/2),bu=bG.attributes.uv;for(let i=0;i<bu.count;i++)bu.setXY(i,(i%49)/48,Math.floor(i/49));
@@ -5582,7 +5593,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         /* a box built in the cap's frame, turned to the wind and moved into the town */
         const Bf=(wd,ht,dp,u,h,w,c)=>{const g=new THREE.BoxGeometry(wd,ht,dp).translate(u,h+ht/2,w);g.rotateY(RW);g.translate(x,y,z);put(g,c,{})};
         /* the eight-sided base, tower and cap are turned with it, a corner to the door, so the door's surround sits on the wall as before */const oct=(rt,rb,h,y0,c)=>put(TR(new THREE.CylinderGeometry(rt,rb,h,8),x,y0+h/2,z,RW),c);oct(.4,.46,.1,y,'#b5aa98');oct(.27,.4,1.25,y+.1,'#f1e3cb');cone(.36,.42,8,x,y+1.35,z,'#9b3d2e',{},RW);
-        box(.24,.32,.06,x+wx*.4,y+.1,z+wz*.4,'#efe2c8',{},RW);doorW(x+wx*.43,y+.1,z+wz*.43,RW,{w:.14,h:.26,steps:.1,so:.03,col:'#6b4a33',trim:'#efe2c8'});box(.12,.14,.03,x+wx*.33,y+.72,z+wz*.33,lit?winLit:'#5f789a',lit?emis:{},RW);
+        box(.24,.32,.06,x+wx*.4,y+.1,z+wz*.4,'#efe2c8',{},RW);doorW(x+wx*.43,y+.1,z+wz*.43,RW,{w:.14,h:.26,steps:.1,so:.03,col:'#6b4a33',trim:'#efe2c8'});box(.12,.14,.03,x+wx*.33,y+.72,z+wz*.33,'#5f789a',{},RW);/* [millwin] the small window up the tower stays dark at night: no one is up there */
         Bf(.17,.13,.30,0,1.335,.23,WOOD2);/* head block: rests on the tower top and runs out under the eave to .38 */
         Bf(.19,.02,.32,0,1.465,.23,WOOD);/* its lid */
         const hub=new THREE.Group();hub.position.set(x+wx*.5,y+1.41,z+wz*.5);hub.rotation.set(-TILT,RW,0,'YXZ');const rot=new THREE.Group();hub.add(rot);
@@ -5715,8 +5726,8 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
             const jm=new THREE.MeshStandardMaterial({color:'#e6f6ff',transparent:true,opacity:.6,roughness:.1}),jt=new THREE.Mesh(new THREE.ConeGeometry(.02,.15,10,1,true),jm);jt.position.set(fx,.145,fz);g.add(jt);
             anim.push(t=>{const u=.85+Math.sin(t*.004)*.15;jt.scale.set(1,u,1);jt.position.y=.07+.075*u})};
           /* asphalt (top .024) with white bay lines; cars stand on it */
-          const asph=(x0,x1,z0,z1)=>B(x1-x0,.004,z1-z0,'#8d9096',(x0+x1)/2,.02,(z0+z1)/2,{roughness:.9},false);
-          const bays=(x0,x1,z0,z1,n,cols)=>{const w=(x1-x0)/n;for(let u=0;u<=n;u++)B(.008,.0015,(z1-z0)*.9,'#f4f4f4',x0+u*w,.024,z0+(z1-z0)*.45,{},false);B(x1-x0,.0015,.008,'#f4f4f4',(x0+x1)/2,.024,z0+.004,{},false);
+          const asph=(x0,x1,z0,z1)=>{const m=B(x1-x0,.004,z1-z0,'#8d9096',(x0+x1)/2,.02,(z0+z1)/2,{roughness:.9},false);m.userData.nosnow=1;return m}/* [hallparksnow] the car park is ploughed: no snow on its asphalt */;
+          const bays=(x0,x1,z0,z1,n,cols)=>{const w=(x1-x0)/n;for(let u=0;u<=n;u++)B(.008,.0015,(z1-z0)*.9,'#f4f4f4',x0+u*w,.024,z0+(z1-z0)*.45,{},false).userData.nosnow=1;B(x1-x0,.0015,.008,'#f4f4f4',(x0+x1)/2,.024,z0+.004,{},false).userData.nosnow=1;/* nor on its bay lines */
             cols.forEach((c2,u)=>{if(c2)car(x0+w*(u+.5),z0+(z1-z0)*.5,Math.PI,c2)})};
           /* ---------- lettering: 市役所 in cut bronze letters on the canopy fascia ---------- */
           /* a character as solid geometry: the glyph is drawn to a small canvas and every row of ink becomes a box (rows that match are merged), extruded to the given depth -
@@ -5758,9 +5769,9 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           fasciaLetters(EX,CH+.005,Z1+CD+.007,.056,'#4a3828');
           /* ---- the entrance's walk and the car park ---- */
           const DX0=EX-.16,DX1=EX+.16,PX0=.32,PX1=.95,PZ0=-.31;
-          B(DX1-DX0,.003,.99-(Z1+.22),'#d2ccc1',EX,.02,(Z1+.22+.99)/2,{roughness:.9},false);/* the entrance's walk: granite setts from the canopy, running on to the street's pavement */
-          for(let q=Z1+.26;q<.98;q+=.08)B(DX1-DX0-.01,.0008,.004,'#c3bcb0',EX,.023,q,{},false);
-          asph(PX0,PX1,PZ0,.984)/* to the plot's edge, where the street's driveway into it starts */;
+          {const wk=[B(DX1-DX0,.003,.99-(Z1+.22),SETT[0],EX,.02,(Z1+.22+.99)/2,SETT[2],false)];/* the entrance's walk: granite setts from the canopy, running on to the street's pavement (its footpath on: setts) */
+            for(let q=Z1+.26;q<.98;q+=.08)wk.push(B(DX1-DX0-.01,.0008,.004,SETT[1],EX,.023,q,{},false));if(SETTC)wk.forEach(m=>{m.userData.nosnow=1})}
+          asph(PX0,PX1,PZ0,.9888);/* [walkmat] the driveway's kerbs carried on into the car park, in line with them and as high (their ends .5 mm apart) */[[.94,PZ0+.005],[.596,.895]].forEach(([k0,z0])=>B(.024,.029,.986-z0,'#dcdcd8',k0+.012,.015,(z0+.986)/2,{},false))/* to the plot's edge, where the street's driveway into it starts */;
           bays(PX0+.02,PX1-.02,PZ0+.01,PZ0+.37,4,['#e0453c','#3a78d6','#f4f4f4','']);
           planterHedge(PX0-.02,PX1-.01,WZ1+.06,.07);
           /* the car park's front: a hedged planter on the asphalt, left of its way in from the street (x .62-.94) */{const p0=PX0,p1=.59,L=p1-p0;B(L,.049,.07,kerb,(p0+p1)/2,.021,.93);const m=hedgeM(L-.012,.065,.056);m.position.set((p0+p1)/2,.07,.93);g.add(m)}
@@ -5771,7 +5782,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           {const L1=DX0-.03,fx=-.6;fountain(fx,.3,.14);
             ptree(-.84,-.095);ptree(-.84,.7);
             planterHedge(-.92,-.56,.9);planterHedge(-.935,Math.min(DX0-.04,EX-(CW+.04)/2-.012),Z1+.08);
-            bench(fx,.6,Math.PI);bench(-.58,-.08,0);glamp(L1-.02,.36);glamp(L1-.02,.78);glamp(-.93,.32);glamp(.95,.62)}
+            bench(fx,.6,Math.PI);bench(-.58,-.08,0);glamp(L1-.02,.36);glamp(L1-.02,.78);glamp(-.93,.32);glamp(.983,.62)/* [walkmat] past the car park's kerb */}
           /* ---- people ---- */
           person(EX-.04,.42,'#e07a5f',.8,Math.PI,.023);person(-.4,.68,'#3d78b0',.8,.4);person(EX+.06,Z1+.28,'#d9a14a',.78,Math.PI,.023);person(-.36,.05,'#7a8a9a',.78,-.6);/* on the plaza, not the car park */
           path('#e3dfd6',.5)}
@@ -5933,7 +5944,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         /* no flagpole */
         [[-.86,.85],[.86,.85]].forEach(([px,pz],k)=>{const col=T.season==='春'||winter?'#f38db3':T.season==='秋'?'#e08a3a':'#5aa35a',tm=treeM(col,77+k,.48);if(tm){tm.position.set(px,0,pz);g.add(tm)}})}
       else{const red='#e2412f',g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=Math.PI/4;world.add(g);const add=(geo,c,px,py,pz)=>{const m=new THREE.Mesh(geo,mat(c));m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;g.add(m)};
-        add(new THREE.BoxGeometry(1.1,.1,.9),'#c9c2b6',0,.05,0);[-.45,.45].forEach(zz=>{add(new THREE.CylinderGeometry(.06,.07,1.08,10),red,0,.1+.54,zz)/* the pillar tops end inside the kasagi */;add(new THREE.CylinderGeometry(.09,.09,.08,10),'#2a2a2a',0,.14,zz)});
+        add(new THREE.BoxGeometry(1.1,.1,1.3),'#c9c2b6',0,.05,0)/* [toriibase] long enough that both pillars' feet stand on it with room to spare */;[-.45,.45].forEach(zz=>{add(new THREE.CylinderGeometry(.06,.07,1.08,10),red,0,.1+.54,zz)/* the pillar tops end inside the kasagi */;add(new THREE.CylinderGeometry(.09,.09,.08,10),'#2a2a2a',0,.14,zz)});
         add(new THREE.BoxGeometry(.09,.07,1.1),red,0,.88,0);add(new THREE.BoxGeometry(.06,.14,.06),red,0,.99,0);
         add(new THREE.BoxGeometry(.12,.08,1.34),red,0,1.1,0);add(new THREE.BoxGeometry(.15,.07,1.46).translate(0,0,0),'#2a2a2a',0,1.18,0)}
     }
@@ -6415,6 +6426,15 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       const line=(A,B,c,kind)=>({f:t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],len:Math.hypot(B[0]-A[0],B[1]-A[1]),c,kind});
       const choose=(c,din)=>{const o=[];[0,1,2,3].forEach(d=>{if(d===opp(din))return;if(link(c,d)||portal(c,d))for(let w=d===din?3:1;w>0;w--)o.push(d)});return o.length?o[Math.floor(Math.random()*o.length)]:opp(din)};
       const ports=[];roads.forEach(c=>[0,1,2,3].forEach(d=>{if(portal(c,d))ports.push([c,d])}));
+      /* [carstuck] 交差点の先詰まり禁止 (道路交通法 第50条): room for one more car beyond crossroads n on its way out d. The first car standing still in the exit lane
+         (this cell and, along a plain street, the next), less .78 for each car that will be ahead of it (moving in that lane, or in the junction going out the same way), must leave
+         this car's middle .19 past the box's edge; a dead end or another crossroads right beyond must be empty, and a level crossing there must not be warning */
+      const csDead=(e,d)=>![0,1,2,3].some(k=>k!==opp(d)&&(link(e,k)||portal(e,k))),
+        csRoom=(c,n,d)=>{if(!link(n,d))return true;let e=nb(n,d),dd=d,x0=0;const ahead=CARS.filter(o=>o!==c&&o.seg.c===n&&!o.seg.kind&&o.seg.dout===d).length;
+          if(e.xw)return false;if(XR.has(e)||csDead(e,d))return !ahead&&!CARS.some(o=>o!==c&&o.seg.c===e);
+          const L=[];for(let h=0;h<2&&e;h++){for(const o of CARS)if(o!==c&&o.seg.c===e&&!o.seg.kind&&o.seg.din===dd)L.push([x0+o.s,!!o.mv]);
+            const ex=[0,1,2,3].filter(k=>k!==opp(dd)&&link(e,k));if(ex.length!==1||XR.has(nb(e,ex[0])))break;dd=ex[0];e=nb(e,dd);x0+=1}
+          const xs=Math.min(1e9,...L.filter(q=>!q[1]).map(q=>q[0])),k=ahead+L.filter(q=>q[1]&&q[0]<xs).length;return xs-(k+1)*.78>=.19};
       /* a car comes back onto the island through a road end or a tunnel; it waits off the island while another car is still coming in at the same place, so two never arrive on top of each other */
       /* cars and tunnels: a car drives into the bore, darkens fragment by fragment as it goes in, and is hidden once it is wholly behind the
          end cap. Through a hill with portals on both sides it comes out of the far portal after the time the hill takes to cross; through a single portal it comes
@@ -6510,7 +6530,9 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           if(!sg.kind&&link(sg.c,sg.dout)&&c.s>sg.len-.25){const n=nb(sg.c,sg.dout);if(!XR.has(n)){if(c.nd==null)c.nd=choose(n,sg.dout);if(c.nd===opp(sg.dout)&&CARS.some(o=>o!==c&&o.seg.c===n&&!o.seg.kind))return}}
           /* a junction is taken by one car at a time: a car about to enter waits at the stop line while another car is inside on a crossing path; only two cars both going straight, the same way or in opposite lanes, may be inside together */
           if(!sg.kind&&link(sg.c,sg.dout)&&c.s>sg.len-.53){const n=nb(sg.c,sg.dout);if(XR.has(n)){if(c.nd==null)c.nd=choose(n,sg.dout);const st=c.nd===sg.dout;
-            if(CARS.some(o=>o!==c&&o.seg.c===n&&!o.seg.kind&&!(st&&o.seg.din===o.seg.dout&&(o.seg.din===sg.dout||o.seg.din===opp(sg.dout)))))return}}
+            if(CARS.some(o=>o!==c&&o.seg.c===n&&!o.seg.kind&&!(st&&o.seg.din===o.seg.dout&&(o.seg.din===sg.dout||o.seg.din===opp(sg.dout)))))return
+            /* [carstuck] and it does not go in without room to stand beyond the box; held so 4 s, it takes another way out that has room (straight on first) */
+            if(c.s<sg.len-.3&&!csRoom(c,n,c.nd)){c.rw=(c.rw||0)+dt;if(c.rw>4000){const alt=[sg.dout,0,1,2,3].filter(d=>d!==opp(sg.dout)&&d!==c.nd&&(link(n,d)||portal(n,d))&&csRoom(c,n,d));if(alt.length){c.nd=alt[0];c.rw=0}}return}c.rw=0}}
           c.s+=.00034*dt*(sg.v?sg.v(c.s):1);let g=0;while(c.s>=c.seg.len&&g++<4){c.s-=c.seg.len;advance(c)}c.p=pose(c)});
         CARS.forEach(c=>{const p=c.p;/* [later_rail 70] moving this frame: a car on the crossing may follow one that is .62 into the cell beyond and still driving (it will not stop short of .95) */c.mv=Math.abs(p.x-c.car.position.x)+Math.abs(p.z-c.car.position.z)>1e-6;c.car.position.set(p.x,p.y,p.z);c.car.rotation.order='YXZ';c.car.rotation.y=Math.atan2(p.hx,p.hz);c.car.rotation.x=p.pt;
           const eo=edgeOver(c),k=THREE.MathUtils.clamp((.186-eo)/.18,0,1),al=k>0?1:0;/* shrinks onto its wheels into its nose, which stops 4 mm inside a road end on the island edge, over the last half car (and grows back the same way after coming in); no part of it ever reaches past the edge */c.car.scale.setScalar(c.sc*Math.max(k,1e-3));
