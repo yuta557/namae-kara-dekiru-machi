@@ -185,7 +185,7 @@ select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .ibd.i2{margin-left:auto;font-size:15px!important;opacity:0;color:#7a6f60}.v2 .car{order:0}
 .ipic{position:relative}.ipic #stage{pointer-events:none}
 /* the demo card first stands fully shown (.hold); before each start its fields fade out softly (.out), opacity only, so nothing moves */
-.hold .c1,.hold .c2,.hold .ibd,.hold .ichips li,.hold .ipic{opacity:1}.hold .c1,.hold .c2{max-width:5em}.out .c1,.out .c2,.out .ibd,.out .ichips li,.out .ipic{animation:iout .35s ease forwards}@keyframes iout{from{opacity:1;max-width:5em}to{opacity:0;max-width:5em}}
+.hold .c1,.hold .c2,.hold .ibd,.hold .ichips li,.hold .ipic{opacity:1}.hold .c1,.hold .c2{max-width:5em}.out .c1,.out .c2{animation:iout .35s ease forwards}.out .ibd,.out .ichips li,.out .ipic{animation:ifade .35s ease forwards}@keyframes iout{from{opacity:1;max-width:5em}to{opacity:0;max-width:5em}}@keyframes ifade{from{opacity:1}to{opacity:0}}
 /* the opening: a short picture story over the whole screen before the how-to (a tap or Enter anywhere but the button skips it); its 「まちをつくる」 button closes it and goes to the name field, and it closes by itself a little after the last scene; the page under it does not scroll */
 .opw{position:fixed;left:0;top:0;right:0;height:100vh;height:100dvh;z-index:10}html:has(#opw){overflow:hidden}.op{position:absolute;inset:0;cursor:pointer;background:#fbf3e6}.op canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .op:focus-visible{outline:3px solid #e9a23b;outline-offset:-3px}
@@ -3312,10 +3312,10 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
       const st=o.steps||0,so=o.so||.02,n=Math.max(1,Math.round(st/.04)),sc=o.stone||'#d8d2c6';
       if(st>.001)for(let i=0;i<n;i++){const hh=st*(n-i)/n;Bx(w+.14,hh,.065,0,so+.065*(i+.5),y-st,mix(sc,'#ffffff',i%2?.12:0),{},true)}
       else Bx(w+.14,.02,.08,0,.05,y-.005,sc,{},true)}
-    function autoDoor(B,w,h,px,py,pz){const fr='#48505a',gc=lit?winLit:'#c4dde8',go2=lit?emis:{roughness:.05,metalness:.3};
+    function autoDoor(B,w,h,px,py,pz,tr=.8/* the transom bar's height as a share of the door's, 0 for none */){const fr='#48505a',gc=lit?winLit:'#c4dde8',go2=lit?emis:{roughness:.05,metalness:.3};
       B(w+.03,h+.02,.012,fr,px,py,pz);B(w,h,.012,'#26303a',px,py,pz+.003);
       [-1,1].forEach(e=>{B(w/2-.008,h-.014,.008,gc,px+e*w/4,py+.007,pz+.011,go2,false);B(.004,h*.32,.01,'#dfe3e8',px+e*.016,py+h*.3,pz+.018,{metalness:.6,roughness:.3},false)});
-      B(.008,h,.016,fr,px,py,pz+.012,{},false);B(w,.01,.016,fr,px,py+h*.8,pz+.012,{},false);B(w+.03,.012,.016,fr,px,py+h,pz+.012,{},false);B(w+.03,.012,.016,fr,px,py,pz+.012,{},false);
+      B(.008,h,.016,fr,px,py,pz+.012,{},false);if(tr)B(w,.01,.016,fr,px,py+h*tr,pz+.012,{},false);B(w+.03,.012,.016,fr,px,py+h,pz+.012,{},false);B(w+.03,.012,.016,fr,px,py,pz+.012,{},false);
       [-1,1].forEach(e=>B(.012,h+.02,.016,fr,px+e*(w/2+.009),py,pz+.012,{},false));
       B(w*.85,.004,.08,'#4a4f57',px,py,pz+.055,{roughness:.95},false)}
     /* a house's windows and balcony doors: each is a few faces in the window's own frame (x across, y up from the bottom of the pane, z out of the wall; the wall face is z=0),
@@ -3762,7 +3762,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         [-1,1].forEach(e=>{for(let q=0;q<3;q++){B(.18,.16,.16,'#1b1d22',e*.82,q*.16,-.5);add(new THREE.CircleGeometry(.05,14),'#4a4f5a',e*.82,q*.16+.08,-.418,{},false)}});
         /* light rig: spots that sweep and change colour */
         const spots=[];for(let q=0;q<5;q++){const sp=new THREE.Group();sp.position.set(-.5+q*.25,.94,-.38);g.add(sp);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.07,10),mat('#2b2e36'));hd.rotation.x=.3;sp.add(hd);
-          const bm=new THREE.Mesh(new THREE.ConeGeometry(.13,.8,16,1,true).translate(0,-.4,0),new THREE.MeshBasicMaterial({color:H[q],transparent:true,opacity:night?.22:.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));bm.rotation.x=.3;/* tilted only a little toward the back wall, so the cone never pokes out through it */ /* aimed back onto the band, not out at the crowd */sp.add(bm);spots.push([sp,bm,q])}
+          const cg=new THREE.ConeGeometry(.13,.8,16,4,true).translate(0,-.4,0),cp=cg.attributes.position,cf=new Float32Array(cp.count*3);for(let i=0;i<cp.count;i++){const f=Math.pow(1-Math.min(1,-cp.getY(i)/.8),1.4);cf[i*3]=cf[i*3+1]=cf[i*3+2]=f}cg.setAttribute('color',new THREE.BufferAttribute(cf,3));/* [stagespot] bright at the lamp, fading out toward the tip */const bm=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:H[q],vertexColors:true,transparent:true,opacity:night?.16:.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));bm.rotation.x=.3;/* tilted only a little toward the back wall, so the cone never pokes out through it */ /* aimed back onto the band, not out at the crowd */sp.add(bm);spots.push([sp,bm,q])}
         /* each spot sweeps its pool of light across the stage floor and never past its edges: the angle is worked back from where the pool should land */anim.push(t=>spots.forEach(([sp,bm,q])=>{const xt=sp.position.x*.3+.25*Math.sin(t*.0012+q*1.3),d=(xt-sp.position.x)/.75;sp.rotation.z=Math.asin(Math.max(-.9,Math.min(.9,d)));bm.material.color.set(H[(q+Math.floor(t/900))%5])}));
         /* crowd that bobs to the beat */
         const crowd=[];const CC=['#ff5a3c','#ffb400','#2b86c5','#7bd389','#c77dff','#ffffff','#ff8fab','#1f1d2b'];
@@ -3999,11 +3999,11 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           const sheet=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#eef9ff',map:cT,alphaMap:cT,transparent:true,opacity:.88,roughness:.08,side:THREE.DoubleSide,depthWrite:false,emissive:lit?'#7fb8ff':'#000000',emissiveIntensity:lit?.7:0}));
           sheet.renderOrder=2;g.add(sheet);anim.push(t=>{cT.offset.y=1-(t*.0012)%1});/* uv.y grows down the sheet, so the offset runs the other way for the streaks to fall */}
         {/* where the thin jet opens out at the top, a few drops catch the sun and wink, only up there, all above the upper bowl */
-          const q=rng(T.seed^0x5c1e),NK=28,im=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:lit?'#c9d6ea':'#ffffff',transparent:true,opacity:.9,depthWrite:false}),NK);
+          const q=rng(T.seed^0x5c1e),NK=28,im=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:lit?'#8fa3bd':'#ffffff',transparent:true,opacity:lit?.4:.9,depthWrite:false}),NK);
           im.boundingSphere=new THREE.Sphere(V(0,.86,0),.16);im.renderOrder=3;g.add(im);
           const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=V(0,0,0),sp=[...Array(NK)].map((_,k)=>{const a=k<4?null:crownA[k%8],u=.04+q()*.3,o=a?a.getPoint(u):V(0,.86,0);return {o:o.add(V((q()-.5)*.02,(q()-.5)*.012,(q()-.5)*.02)),ph:q()*6.283,w:1.6+q()*1.4}});
           /* [walkmat] from the start at their own place and tiny size (not unit octahedra at the middle, which a footpath took for something in its way) */sp.forEach((d,i)=>{M.compose(d.o,Q,S.setScalar(1e-5));im.setMatrixAt(i,M)});
-          anim.push(t=>{const s=t*.001;sp.forEach((d,i)=>{M.compose(d.o,Q,S.setScalar(.007*Math.pow(Math.max(0,Math.sin(s*d.w+d.ph)),6)+1e-5));im.setMatrixAt(i,M)});im.instanceMatrix.needsUpdate=true})}
+          anim.push(t=>{const s=t*.001;sp.forEach((d,i)=>{M.compose(d.o,Q,S.setScalar((lit?.004:.007)*Math.pow(Math.max(0,Math.sin(s*d.w+d.ph)),6)+1e-5));im.setMatrixAt(i,M)});im.instanceMatrix.needsUpdate=true})}
         {/* the pool is calm: a narrow soft band of white water where the sheet lands, fading out both ways */
           const bG=new THREE.RingGeometry(.244,.29,48,1).rotateX(-Math.PI/2),bu=bG.attributes.uv;for(let i=0;i<bu.count;i++)bu.setXY(i,(i%49)/48,Math.floor(i/49));
           const bA=cvT(4,64,x=>{const gr=x.createLinearGradient(0,64,0,0);[[0,0],[.35,1],[1,0]].forEach(([s,a])=>gr.addColorStop(s,`rgba(255,255,255,${a})`));x.fillStyle=gr;x.fillRect(0,0,4,64)});bA.wrapT=THREE.ClampToEdgeWrapping;
@@ -4070,7 +4070,11 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           runs.forEach(P=>{const cum=[0];for(let k=1;k<P.length;k++)cum.push(cum[k-1]+P[k].distanceTo(P[k-1]));const L=cum[cum.length-1],nS=Math.ceil(L/.02);
             add(bend(new THREE.BoxGeometry(L+.02,.05,.15,nS,1,1),P,.125,true),'#ece6dc',0,0,0);add(bend(new THREE.BoxGeometry(L+.026,.01,.158,nS,1,1),P,.158,true),'#f6f2ec',0,0,0,{},false);
             /* the hedge: lobes (high on the heart) round and flowering, the sides clipped blocks */
-            const hi=P.map(p=>-(p.y-OZ)>.18*SC);let k0=0;for(let k=1;k<=P.length;k++){if(k===P.length||hi[k]!==hi[k0]){const sub=P.slice(k0,Math.min(P.length,k+1));if(sub.length>2){const sl=sub.reduce((s2,p,i)=>i?s2+p.distanceTo(sub[i-1]):0,0);const hm=hedgeM(sl,hi[k0]?.11:.1,.11,hi[k0],hi[k0]?'round':'box');const m=new THREE.Mesh(bend(winter?hwFit(hm.geometry,sl):hm.geometry.clone(),sub,.158),hm.material);m.castShadow=m.receiveShadow=true;g.add(m)}k0=k}}})}
+            /* [signwall] no bush is bent through the cusp at the cleft (it would be smeared across it): the rows stop 5 cm either side of the heart's axis there (kind 2: left out) */
+            const hi=P.map(p=>Math.abs(p.x)<.05&&p.y<OZ?2:-(p.y-OZ)>.18*SC?1:0);let k0=0;for(let k=1;k<=P.length;k++){if(k===P.length||hi[k]!==hi[k0]){const sub=P.slice(k0,Math.min(P.length,k+1)),up=hi[k0]===1;if(hi[k0]<2&&sub.length>2){const sl=sub.reduce((s2,p,i)=>i?s2+p.distanceTo(sub[i-1]):0,0);const hm=hedgeM(sl,up?.11:.1,.11,up,up?'round':'box');const m=new THREE.Mesh(bend(winter?hwFit(hm.geometry,sl):hm.geometry.clone(),sub,.158),hm.material);m.castShadow=m.receiveShadow=true;g.add(m)}k0=k}}});
+          /* [signwall] one round flowering bush (玉仕立て), unbent, in the dip of the cleft where the rows stop: 10 cm across, set 3 cm into the dip from the band's centre line,
+             where the band (15 cm wide, mitred at the axis) holds a circle of 7.5 cm radius 8 mm in from its edges, so the bush stays inside the stone on every side */
+          {const hm=hedgeM(.1,.1,.1,true,'round');hm.position.set(0,.158,-.3*SC+OZ-.03);g.add(hm)}}
         {
           /* the heart HS(1) as a polygon (the same four cubics, evenly spaced along them) and its exact inward offsets: the sharp tip clipped where the two sides meet, a round join at the cleft */
           const HL=(()=>{const bz=(p0,p1,p2,p3,t)=>{const u=1-t;return [u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]};
@@ -5533,8 +5537,11 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       op(m.material,m,v);if(m.userData.sp)m.userData.sp.opacity=Math.min(1,v)})});
 }
         if(lit){const bl=add(SPH(.018,8,6),new THREE.MeshStandardMaterial({color:'#ff3b30',emissive:'#ff3b30',emissiveIntensity:2}),cx,Y+mh+.38,cz);bl.removeFromParent();CRB.lights(bl);anim.push(t=>{bl.material.emissiveIntensity=(Math.floor(t/700)%2)?2.5:.2})}
-        /* hoarding on the street side with the site sign, workers, stacked rebar */
-        B(.6,.16,.015,'#f4f4f4',bx,.03,bz+.4);sign('工事中','#ffc93c','#1f1d2b',.24,.07,bx,.11,bz+.41);
+        /* hoarding on the street side (behind the podium, closing the site off), workers, stacked rebar */
+        B(.6,.16,.015,'#f4f4f4',bx,.03,bz+.4);
+        /* [signwall] the site sign (工事中) hung on the scaffold sheet at the top of the rising tower, where it faces the street over the podium (after the banners on Japanese scaffolds):
+           a white backing board 2.5 mm off the sheet's face (bz+.248), the sign 2.5 mm in front of the board */
+        {const sy=.2+(nf-2)*fh+.11+fh*.9,sz=bz+.248;B(.33,.1,.004,'#f4f4f4',bx,sy-.05,sz+.0045);sign('工事中','#ffc93c','#1f1d2b',.32,.09,bx,sy,sz+.009)}
         [[bx-.2,bz+.3],[bx-.08,bz+.33]].forEach(([px,pz])=>{const w=person(px,pz,'#ff922b',.75);const hm=new THREE.Mesh(SPH(.028,8,6,0,Math.PI*2,0,Math.PI/2),mat('#ffd43b'));hm.position.y=.158;w.add(hm)});
         /* a bundle of rebar lying on two timber bearers, clear of the workers */[-.1,.1].forEach(e=>B(.02,.016,.07,'#a07a52',bx+.2+e,.03,bz+.31));for(let q=0;q<2;q++)for(let r=0;r<5-q;r++)B(.3,.008,.008,'#8a4a30',bx+.2,.046+q*.008,bz+.29+r*.01+q*.005,{},false);
         /* street-side plaza: planters with young trees, benches, lamps */
@@ -5612,7 +5619,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         const axle=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.7,10).rotateX(Math.PI/2),steel);grp.add(axle);
         const hub=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.36,14).rotateX(Math.PI/2),steel);grp.add(hub);
         const wh=new THREE.Group();wh.userData.allLit=1;/* every cabin stays lit at night: the pass that turns off some landmark windows leaves the wheel alone */grp.add(wh);const G=['#ff5a3c','#ffb400','#1aa36f','#2b6fff'],gond=[];
-        const rod=(x0,y0,x1,y1,zz,r)=>{const L=Math.hypot(x1-x0,y1-y0),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),steel);m.position.set((x0+x1)/2,(y0+y1)/2,zz);m.rotation.z=Math.atan2(y1-y0,x1-x0)-Math.PI/2;wh.add(m)};
+        const rod=(x0,y0,x1,y1,zz,r)=>{const L=Math.hypot(x1-x0,y1-y0),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),steel);m.position.set((x0+x1)/2,(y0+y1)/2,zz);m.rotation.z=Math.atan2(y1-y0,x1-x0)-Math.PI/2;m.userData.noCast=1;wh.add(m)};/* [wheelshadow] a spoke (2.4 cm, two shadow-map texels) casts no shadow: its thin shadow line broke into flickering dashes as the wheel turned */
         [-.15,.15].forEach(zz=>{const rim=new THREE.Mesh(new THREE.TorusGeometry(R,.028,6,56),steel);rim.position.z=zz;wh.add(rim);const inr=new THREE.Mesh(new THREE.TorusGeometry(R*.58,.018,6,36),steel);inr.position.z=zz;wh.add(inr)});
         /* the cabin: a rounded capsule drawn side-on as a superellipse and run straight through the wheel's depth; a coloured lower body, glass all round above the waist,
            end frames, a roof band with a small hatch, mullions, and a short silver yoke up to the pivot. Each colour is built once and merged by material, so a cabin is a handful of meshes */
@@ -5654,7 +5661,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           const bar=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,.32,8).rotateX(Math.PI/2),steel);bar.position.set(ca*Rp,sa*Rp,0);wh.add(bar);
           const pv=new THREE.Group();pv.position.set(ca*Rp,sa*Rp,0);pv.scale.setScalar(1.2);pv.userData.nosnow=1;
           cabin(G[q%4]).forEach(([g,m])=>{const me=new THREE.Mesh(g,m);if(m.transparent)me.renderOrder=m===gIn?3:4;else{me.castShadow=true;me.receiveShadow=true}pv.add(me)});wh.add(pv);gond.push(pv)}
-        grp.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.castShadow=true});anim.push(t=>{const a=t*.00022;wh.rotation.z=a;gond.forEach(g=>{g.rotation.z=-a})})}
+        grp.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.castShadow=!m.userData.noCast});anim.push(t=>{const a=t*.00022;wh.rotation.z=a;gond.forEach(g=>{g.rotation.z=-a})})}
       else if(k==='hall'||k==='hospital'){
         const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=face;world.add(g);
         const add=(geo,c,px,py,pz,o,sh=true)=>{const m=new THREE.Mesh(geo,mat(c,o));m.position.set(px,py,pz);m.castShadow=sh;m.receiveShadow=true;g.add(m);return m};
@@ -5902,7 +5909,9 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       else if(k==='school'){/* school: long three-storey block with window bands and floor slabs, central stair tower with clock, entrance canopy, gate, schoolyard */
         const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=face;world.add(g);
         const add=(geo,c,px,py,pz,o,sh=true)=>{const m=new THREE.Mesh(geo,mat(c,o));m.position.set(px,py,pz);m.castShadow=sh;m.receiveShadow=true;g.add(m);return m};
-        const wall='#fcf9f2',slab='#ece6dc',mul='#f4f0e8',gl=lit?winLit:'#8cc8f0',go=lit?emis:{roughness:.18,metalness:.1},BZ=-.56,BD=.42,BW=1.78,FH=.3;
+        const wall='#fcf9f2',slab='#ece6dc',mul='#f4f0e8',gl=lit?winLit:'#8cc8f0',go=lit?emis:{roughness:.18,metalness:.1},BZ=-.56,BD=.42,BW=1.78,FH=.3,
+          /* [schoolgate] the school's lights: at night none at all (every window, the tower's glass strip and the entrance doors are plain night glass); at dusk every window and the tower's strip are lit, but not the entrance doors */
+          SG=night?[glass,{roughness:.2}]:[gl,go],SGD=(c,o)=>lit&&c===winLit?[glass,{roughness:.05,metalness:.3}]:[c,o];if(lit)g.userData.allLit=1;/* so the town's dusk/night step that turns about half of a landmark's lit panes off leaves the school's on */
         /* schoolyard */
         add(new THREE.BoxGeometry(1.98,.02,1.98),'#ecd5ab',0,.01,0,{},false);
         const trk=new THREE.RingGeometry(.29,.31,48);trk.scale(1.75,1,1);trk.rotateX(-Math.PI/2);add(trk,'#ffffff',0,.022,.42,{},false);
@@ -5914,19 +5923,20 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         [1,-1].forEach(sg=>{const fz=BZ+sg*(BD/2);
           for(let f=0;f<3;f++){const y0=.04+f*FH;
             if(f)add(new THREE.BoxGeometry(BW+.02,.03,.06),slab,0,y0,fz+sg*.025);
-            [[-BW/2+.08,-.2],[.2,BW/2-.08]].forEach(([a,b])=>{const w=b-a,cx=(a+b)/2;
-              add(new THREE.BoxGeometry(w,.15,.012),gl,cx,y0+.15,fz+sg*.006,go,false);
+            [[-BW/2+.08,-.24],[.24,BW/2-.08]]/* [schoolgate] the bands stop clear of the entrance canopy */.forEach(([a,b])=>{const w=b-a,cx=(a+b)/2;
+              add(new THREE.BoxGeometry(w,.15,.012),SG[0],cx,y0+.15,fz+sg*.006,SG[1],false);
               add(new THREE.BoxGeometry(w,.014,.02),mul,cx,y0+.075,fz+sg*.01,{},false);add(new THREE.BoxGeometry(w,.014,.02),mul,cx,y0+.225,fz+sg*.01,{},false);
               for(let u=0;u<=6;u++)add(new THREE.BoxGeometry(.014,.15,.02),mul,a+w*u/6,y0+.15,fz+sg*.01,{},false)})}});
-        [-1,1].forEach(sx=>{for(let f=0;f<3;f++)add(new THREE.BoxGeometry(.012,.12,.16),gl,sx*(BW/2+.004),.19+f*FH,BZ,go,false)});
+        [-1,1].forEach(sx=>{for(let f=0;f<3;f++)add(new THREE.BoxGeometry(.012,.12,.16),SG[0],sx*(BW/2+.004),.19+f*FH,BZ,SG[1],false)});
         /* stair tower with clock */
         const TH=3*FH+.32,tz=BZ+BD/2+.02;add(new THREE.BoxGeometry(.34,TH,.18),'#f8f4ec',0,TH/2,tz-.05);add(new THREE.BoxGeometry(.38,.05,.22),'#c4beb3',0,TH+.025,tz-.05);
-        add(new THREE.BoxGeometry(.08,3*FH-.15,.012),gl,0,.2+(3*FH-.15)/2,tz+.046,go,false);
+        add(new THREE.BoxGeometry(.08,3*FH-.25,.012),SG[0],0,.3+(3*FH-.25)/2,tz+.046,SG[1],false);
         add(new THREE.CylinderGeometry(.13,.13,.02,32).rotateX(Math.PI/2),'#c9a24f',0,TH-.15,tz+.046,{metalness:.4,roughness:.4},false);
         const cf=new THREE.Mesh(new THREE.CircleGeometry(.115,32),new THREE.MeshStandardMaterial({map:clockTex(...clockNow(T.time)),roughness:.55}));cf.position.set(0,TH-.15,tz+.057);g.add(cf);
         /* entrance canopy and doors */
-        add(new THREE.BoxGeometry(.5,.025,.2),'#bfb9ae',0,.22,tz+.13);[-.22,.22].forEach(px=>add(new THREE.CylinderGeometry(.012,.012,.21,8),'#9aa0a8',px,.105,tz+.21));
-        autoDoor((w,h,d,c,px,py,pz,o,sh)=>add(new THREE.BoxGeometry(w,h,d),c,px,py+h/2,pz,o,sh),.22,.17,0,.02,tz+.04);
+        /* [schoolgate] a canopy a little wider than the tower, clear of the window bands, its underside at .2575 so the doors' transom glass shows under it; the posts start inside the yard's ground */
+        add(new THREE.BoxGeometry(.4,.025,.2),'#bfb9ae',0,.27,tz+.13);[-.18,.18].forEach(px=>add(new THREE.CylinderGeometry(.012,.012,.2525,8),'#9aa0a8',px,.13625,tz+.21));
+        autoDoor((w,h,d,c,px,py,pz,o,sh)=>{const [c2,o2]=SGD(c,o);add(new THREE.BoxGeometry(w,h,d),c2,px,py+h/2,pz,o2,sh)},.22,.2,0,.02,tz+.04,.75);
         /* earthen path from the street to the main gate */
         if(!LGV&&fo.d&&fo.flat){const L=fo.d-1+.08-(PCUT.has(x+','+z)?NOTD+.04:0);add(new THREE.BoxGeometry(.42,.014,L),'#e2c798',0,.007,1+L/2-.04,{},false);
           for(let u=0;u<L*7;u++){const q=hash('st'+u+x)%100/100;add(new THREE.CylinderGeometry(.018+q*.01,.02+q*.01,.006,7),'#cdbda6',(q-.5)*.3,.016,1.02+u/7,{},false)}}
