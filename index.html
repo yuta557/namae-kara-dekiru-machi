@@ -598,7 +598,7 @@ const SFL={春:['nano','violet','daisy','suzu'],夏:['hydr','sun','aoi'],秋:['c
 const FLN={sun:'ひまわり',hydr:'あじさい',rose:'バラ',lily:'ユリ',suzu:'スズラン',iris:'アヤメ',kikyo:'キキョウ',peony:'ボタン',fuyo:'フヨウ',nade:'ナデシコ',kiku:'キク',violet:'スミレ',tsubaki:'ツバキ',fuji:'フジ',hagi:'ハギ',orchid:'ラン',lotus:'ハス',nano:'菜の花',jas:'ジャスミン',ume:'ウメ',momo:'モモ',aoi:'タチアオイ',daisy:'デイジー',cosmos:'コスモス'};
 const FLC={white:['#ffffff','#fbf7ea','#f4f1e8'],sun:['#ffc61a','#ffb000'],hydr:['#6f8fe0','#9a7fd8','#c9a3e6','#7fb0e8'],rose:['#d7263d','#e84a6a','#f7c6d0'],lily:['#ffffff','#fff2e0'],suzu:['#ffffff'],iris:['#6a4fc2','#8a6fe0'],kikyo:['#7d5bd6','#9a82e8'],
   peony:['#ff8fb1','#e5527a','#ffffff'],fuyo:['#ffb3c6','#ffffff'],nade:['#ff7fb0','#ff9ec4'],kiku:['#ffd43b','#ffffff','#ffb02e'],violet:['#7d4fd0','#9b6bf0'],tsubaki:['#d7263d','#ff6b8a','#ffffff'],
-  fuji:['#a98be6','#c3a8f2'],hagi:['#d06aa8','#e08cc0'],orchid:['#e75fb0','#b05fd8','#ffffff'],lotus:['#ff9ec4','#ffc4dc'],nano:['#ffe14a'],jas:['#ffffff'],ume:['#ffffff','#ff9ec4','#e5527a'],momo:['#ff9ec4','#ffb8d4'],aoi:['#ff7fb0','#e5527a','#ffffff','#c04080'],daisy:['#ffffff'],cosmos:['#ff8fc0','#e84a9a','#ffffff','#ffc2dc']};
+  fuji:['#a98be6','#c3a8f2'],hagi:['#d06aa8','#e08cc0'],orchid:['#e75fb0','#b05fd8','#ffffff'],lotus:['#ff9ec4','#ffc4dc'],nano:['#ffe14a'],jas:['#ffffff'],ume:['#ffffff','#ff9ec4','#e5527a'],momo:['#d8336b','#f28bb3','#fbf3f5'],aoi:['#ff7fb0','#e5527a','#ffffff','#c04080'],daisy:['#ffffff'],cosmos:['#ff8fc0','#e84a9a','#ffffff','#ffc2dc']};
 /* [winterflowers] a winter field rests from its own flower unless the name itself gives a flower that blooms now (椿, 梅) */
 const wfRest=T=>T.season==='冬'&&!(T.flk&&[T.A.n,T.B&&T.B.n].some(n=>n&&flowerOf(n)===T.flk));
 const flowerOf=n=>{const s=kata(n||'').toLowerCase();let best=null;for(const [k,v] of FLK){const i=s.indexOf(k);if(i>=0&&(!best||i<best[0]||i===best[0]&&k.length>best[1]))best=[i,k.length,v]}return best?best[2]:null};
@@ -927,7 +927,7 @@ function layout(T){const PV=1;
     q.e=p.e;q.o=null;q.clear=true;q.rail=1;R.cells.push(q)})});
   /* [paddy] a 山あい town's paddies on the mountain itself (level 3 and up) cut the slope into a stepped pyramid of square blocks: PV 1 gives the plot back to the slope, 2 keeps it on the two lowest mountain steps as 棚田 drawn into the slope (c.tana) and gives the higher ones back to the slope, 3 moves it to open lawn at level 1. A paddy below the mountain that touches it would sit in a pit cut into the slope: it moves to open lawn at level 1 too (no random draw, so nothing else in the town moves) */if(PV&&T.ter==='山あい'){const D4=[[1,0],[-1,0],[0,1],[0,-1]],tm=c=>D4.some(([a,b])=>{const n=C[c.i+a]?.[c.j+b];return n&&n.e>=3&&!isW(n)&&n.t!=='road'}),up=all.filter(c=>c.t==='field'&&c.e>=3),ft=all.filter(c=>c.t==='field'&&c.e<3&&tm(c));if(PV===2)up.forEach(c=>{if(c.e<=4)c.tana=1;else c.t='grass'});else up.forEach(c=>{c.t='grass'});ft.forEach(c=>{c.t='grass'});const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],nb=c=>D8.map(([a,b])=>C[c.i+a]?.[c.j+b]).filter(Boolean),ok=c=>c.t==='grass'&&c.e===1&&!c.o&&!c.clear&&!c.flw&&!c.fld&&!c.fore&&!c.fst&&!c.rail&&!c.sandFore&&!tm(c)&&!nb(c).some(q=>q.o?.k==='b'||q.o?.k==='lm'||q.t==='road'||q.t==='bridge'||q.rail||isW(q));for(let k=0,mv=ft.length+(PV===3?up.length:0);k<mv;k++){const cand=all.filter(ok);if(!cand.length)break;const sc=c=>nb(c).filter(q=>q.t==='field').length*10-Math.hypot(c.i+c.j-N*.9,0)*.1;cand.sort((p,q)=>sc(q)-sc(p)||p.i-q.i||p.j-q.j);cand[0].t='field'}} /* [paddyblock] the town's flat-land paddies, scattered one by one between tree plots, are laid out again as whole N×M blocks on free flat land (as many cells, to within a few). No random draw: everything else stays. PB 1 the largest rectangles, trees moved beside the block; 2 fixed 3×3/2×3 blocks, a tree (the biggest block a cedar pair) at one outer corner; 3 2×2 blocks on a lattice, lawn lanes between, trees moved beside the block */{const PB=2;if(PB){const D4=[[1,0],[-1,0],[0,1],[0,-1]],D8=[...D4,[1,1],[1,-1],[-1,1],[-1,-1]],at=(i,j)=>C[i]?.[j],hill=c=>T.ter==='山あい'&&(c.e>=3||D4.some(([a,b])=>{const n=at(c.i+a,c.j+b);return n&&n.e>=3&&!isW(n)&&n.t!=='road'})),free=c=>!c.clear&&!c.flw&&!c.fld&&!c.grv&&!c.bsn&&!c.wet&&!c.pond&&!c.rail&&!c.sandFore&&!c.fore&&!c.fst&&!c.fallc&&!c.tana,ok=c=>c.e<=2/* blocks on the low flat land, levels 1-2 */&&!hill(c)&&free(c)&&!D4.some(([a,b])=>at(c.i+a,c.j+b)?.o?.k==='b')/* a house keeps lawn round it: its way in */&&(c.t==='field'&&!c.o||c.t==='grass'&&(!c.o||c.o.k==='t'))&&!D8.some(([a,b])=>{const n=at(c.i+a,c.j+b);return n&&(n.t==='road'||n.t==='bridge'||n.o?.k==='lm')}),P0=all.filter(c=>c.t==='field'&&!hill(c)&&!c.tana),P0s=new Set(P0),n=P0.length,/* the open ground people walk on (paddies that are moved count as lawn): a block never cuts off a piece of it from the streets on its level, so every door keeps its way */wk=c=>!isW(c)&&c.o?.k!=='lm'&&!c.bsn&&!c.wet&&(c.t!=='field'||P0s.has(c)),comp=X=>{const sn=new Set();let k=0;all.forEach(c=>{if(sn.has(c)||X.has(c)||!wk(c))return;let rd=0;const q=[c];sn.add(c);while(q.length){const u=q.pop();if(u.t==='road'||u.t==='bridge')rd=1;D4.forEach(([a,b])=>{const v=at(u.i+a,u.j+b);if(v&&!sn.has(v)&&!X.has(v)&&wk(v)&&v.e===u.e){sn.add(v);q.push(v)}})}if(!rd)k++});return k};if(n>=2){const SZ=PB===2?[[3,3],[2,3],[3,2],[2,2]]:PB===3?[[2,2]]:[],mx=5,U=new Set(),BL=[],ci=P0.reduce((s,c)=>s+c.i,0)/n,cj=P0.reduce((s,c)=>s+c.j,0)/n;let rem=n;while(rem>=3||!BL.length&&rem>=2){const cap=Math.max(4,rem+1),srch=g=>{const L=[];all.forEach(c0=>{if(!ok(c0)||U.has(c0))return;const sh=SZ.filter(([w,h])=>w*h<=cap);if(!SZ.length)for(let w=2;w<=mx;w++)for(let h=2;h<=mx;h++)if(w*h<=cap)sh.push([w,h]);sh.forEach(([w,h])=>{let ov=0,tr=0;for(let a=0;a<w;a++)for(let b=0;b<h;b++){const c=at(c0.i+a,c0.j+b);if(!c||c.e!==c0.e||!ok(c)||U.has(c)||g&&D8.some(([p,q])=>U.has(at(c.i+p,c.j+q))))return;if(c.t==='field')ov++;if(c.o)tr++}const sc=w*h*4+(PB===2?(w*h===9?8:w*h===4&&rem>=6?-30:0):0)+ov*3-tr*1.5+(PB===3&&BL.length&&(c0.i-BL[0].c0.i)%3===0&&(c0.j-BL[0].c0.j)%3===0?6:0)-Math.hypot(c0.i+w/2-.5-ci,c0.j+h/2-.5-cj)*.3;L.push([sc,c0,w,h])})});return L.sort((p,q)=>q[0]-p[0]).slice(0,120)};/* blocks stand one plot apart; where no room is left that way (1, 2) the next block may touch the others */const k0=comp(U);let pk=null;for(const g of PB!==3?[1,0]:[1]){for(const [,c0,w,h] of srch(g)){const B=[];for(let a=0;a<w;a++)for(let b=0;b<h;b++)B.push(at(c0.i+a,c0.j+b));if(comp(new Set([...U,...B]))<=k0){pk={c0,w,h,B};break}}if(pk)break}if(!pk)break;pk.B.forEach(c=>U.add(c));BL.push(pk);rem-=pk.w*pk.h}/* no block fits at all: the town keeps its paddies as they were */if(BL.length){const mv=[],sw=c=>U.has(at(c.i+1,c.j))&&U.has(at(c.i-1,c.j))||U.has(at(c.i,c.j+1))&&U.has(at(c.i,c.j-1));all.forEach(c=>{if(U.has(c)){if(c.o){mv.push(...c.o.tr);delete c.o}c.t='field'}else{if(P0s.has(c))c.t='grass';/* nor a tree in a gap between two blocks */if(c.o?.k==='t'&&sw(c)){mv.push(...c.o.tr);delete c.o}}});const tf=c=>!!c&&!U.has(c)&&!sw(c)&&c.t==='grass'&&free(c)&&!c.o&&!D8.some(([a,b])=>at(c.i+a,c.j+b)?.o?.k==='t'),put=(c,tr,a,b)=>{c.o={k:'t',tr:tr.map(t=>({...t,u:Math.min(.85,Math.max(.15,t.u-a*.12)),v:Math.min(.85,Math.max(.15,t.v-b*.12))}))}};if(PB===2){[...BL].sort((p,q)=>q.w*q.h-p.w*p.h||p.c0.i-q.c0.i||p.c0.j-q.c0.j).forEach((bk,k)=>{const {c0,w,h}=bk,cs=[[-1,-1,1,1],[w,-1,-1,1],[-1,h,1,-1],[w,h,-1,-1]].map(([a,b,da,db])=>[at(c0.i+a,c0.j+b),da,db]).filter(([c])=>tf(c)||c&&!U.has(c)&&c.o?.k==='t');cs.sort((p,q)=>(q[0].o?1:0)-(p[0].o?1:0)||D4.filter(([a,b])=>at(q[0].i+a,q[0].j+b)?.t==='road').length-D4.filter(([a,b])=>at(p[0].i+a,p[0].j+b)?.t==='road').length);const g=cs[0];if(!g||g[0].o)return;const [c,da,db]=g,L=LEAF[T.season],col=L[(c.i+c.j)%L.length];put(c,k===0?[{u:.4,v:.4,s:.95,con:true,col},{u:.6,v:.62,s:.85,con:true,col}]:[{u:.5,v:.5,s:.95,con:false,col}],-da*.6,-db*.6)})}else mv.forEach(t=>{const cs=[];BL.forEach(({B})=>B.forEach(b=>D4.forEach(([a,q])=>{const c=at(b.i+a,b.j+q);if(tf(c)&&!cs.some(e=>e[0]===c))cs.push([c,a,q])})));if(!cs.length)return;cs.sort((p,q)=>D4.filter(([a,b])=>at(q[0].i+a,q[0].j+b)?.t==='road').length-D4.filter(([a,b])=>at(p[0].i+a,p[0].j+b)?.t==='road').length||p[0].i-q[0].i||p[0].j-q[0].j);const [c,a,b]=cs[0];put(c,[{...t,u:.5,v:.5}],-a,-b)})}}}}/* [density] 空き地に中身: open lawn gets a use of its own, never a plant (own random stream, after every other step of the layout, so nothing else in the town moves).
      On the street at its level: a 月極駐車場 (up to 3), a 自転車置き場 beside flats (up to 2), one バス停 on a through street; beside a house its yard (物干し);
-     inside the blocks one 広場 (a 2×2 sports ground), one 児童公園 (two on a big island), one small 祠 (also on the mountain); the other lots stay open. In 7 a lot off the street faces the nearest street (its path) */{const D4=[[1,0],[-1,0],[0,1],[0,-1]],nb=(c,a,b)=>C[c.i+a]?.[c.j+b],bare=c=>c.t==='grass'&&!c.o&&!c.clear&&!c.flw&&!c.fld&&!c.grv&&!c.pond&&!c.bsn&&!c.wet&&!c.rail&&!c.railCut&&!c.lkp&&!c.fallc&&!c.fore&&!c.fst&&!c.tana&&!c.sandFore,rdS=c=>D4.find(([a,b])=>{const n=nb(c,a,b);return n&&n.t==='road'&&!n.rail&&n.e===c.e}),hS=c=>D4.find(([a,b])=>{const n=nb(c,a,b);return n&&n.o&&n.o.k==='b'}),nx=(c,k)=>D4.some(([a,b])=>{const n=nb(c,a,b);return n&&n.o&&(n.o.k==='lm'||k&&n.o.k==='b'&&n.o.apt)}),B=all.filter(bare),fr=c=>!c.use&&c.e<=2&&!rdS(c)&&!hS(c);const fw=c=>{let b=null,d=1e9;all.forEach(r=>{if(r.t!=='road')return;const x=Math.abs(r.i-c.i)+Math.abs(r.j-c.j);if(x<d){d=x;b=r}});if(!b)return [0,1];const di=b.i-c.i,dj=b.j-c.j;return Math.abs(di)>=Math.abs(dj)?[Math.sign(di),0]:[0,Math.sign(dj)]};const pick=ok=>{const q=rng(T.seed^0xde45),n={pk:0,park:0,bike:0,bus:0,hok:0,shed:0};/* one 広場・グラウンド (a sports ground: 2×2 open lots at one level, off the street) */{const G=[];B.forEach(c=>{const Q=[c,nb(c,1,0),nb(c,0,1),nb(c,1,1)];if(Q.every(m=>m&&bare(m)&&fr(m)&&m.e===c.e))G.push([q(),Q])});if(G.length&&q()<.85){const Q=G.sort((p,r)=>r[0]-p[0])[0][1];if(ok(Q,1))Q.forEach((c,i)=>{c.use={k:'gnd',f:fw(Q[0]),sd:Math.floor(q()*1e6),a:i===0}})}}B.forEach(c=>{if(c.use||q()<.3)return;const f=rdS(c),h=hS(c);let k,d=f||fw(c);if(c.e>=3){if(n.hok<1&&!nx(c)&&q()<.4)k='hok';else return}else if(f&&n.pk<4&&q()<.45)k='pk';else if(f&&nx(c,1)&&n.bike<2&&q()<.6)k='bike';else if(f&&!nb(c,...f).lane&&n.bus<1&&q()<.3)k='bus';else if(h&&n.shed<6&&q()<.5){k='shed';d=h}else if(!h&&n.park<(N>=15?2:1)&&q()<.4)k='park';else if(!nx(c)&&n.hok<1&&q()<.2)k='hok';else return;if(!ok([c],k==='park'))return;n[k]++;c.use={k,f:d,sd:Math.floor(q()*1e6)}})};/* 7: one 空き地 is a patch of open lawn lots joined edge to edge at one level (roads, buildings, landmarks and level steps part them). It holds at most one big use (a 児童公園 or a 運動場) and at most one more item, never within two lots of the other; what does not fit is tried on later lots, so the uses spread over the town, and never more of them than the plain choice above would make */let m=0;pick(()=>++m);B.forEach(c=>{delete c.use});const A=new Map();B.forEach(c=>{if(A.has(c))return;const a={n:0,big:0,u:[]},S=[c];A.set(c,a);for(let i=0;i<S.length;i++)D4.forEach(([x,y])=>{const o=nb(S[i],x,y);if(o&&bare(o)&&o.e===S[i].e&&!A.has(o)){A.set(o,a);S.push(o)}})});let k=0;pick((Q,big)=>{const a=A.get(Q[0]);if(k>=m||a.n>=2||big&&a.big||a.u.some(o=>Q.some(c=>Math.max(Math.abs(c.i-o.i),Math.abs(c.j-o.j))<3)))return false;a.n++;a.big+=big;a.u.push(...Q);k++;return true})}return {N,C,all,maxE:Math.max(...all.map(c=>c.e)),ring,apex,pond,fall,lms,wf};
+     inside the blocks one 広場 (a 2×2 sports ground), one 児童公園 (two on a big island), one small 祠 (also on the mountain); the other lots stay open. In 7 a lot off the street faces the nearest street (its path) */{const D4=[[1,0],[-1,0],[0,1],[0,-1]],nb=(c,a,b)=>C[c.i+a]?.[c.j+b],bare=c=>c.t==='grass'&&!c.o&&!c.clear&&!c.flw&&!c.fld&&!c.grv&&!c.pond&&!c.bsn&&!c.wet&&!c.rail&&!c.railCut&&!c.lkp&&!c.fallc&&!c.fore&&!c.fst&&!c.tana&&!c.sandFore,rdS=c=>D4.find(([a,b])=>{const n=nb(c,a,b);return n&&n.t==='road'&&!n.rail&&n.e===c.e}),hS=c=>D4.find(([a,b])=>{const n=nb(c,a,b);return n&&n.o&&n.o.k==='b'}),nx=(c,k)=>D4.some(([a,b])=>{const n=nb(c,a,b);return n&&n.o&&(n.o.k==='lm'||k&&n.o.k==='b'&&n.o.apt)}),B=all.filter(bare),fr=c=>!c.use&&c.e<=2&&!rdS(c)&&!hS(c);const fw=c=>{let b=null,d=1e9;all.forEach(r=>{if(r.t!=='road')return;const x=Math.abs(r.i-c.i)+Math.abs(r.j-c.j);if(x<d){d=x;b=r}});if(!b)return [0,1];const di=b.i-c.i,dj=b.j-c.j;return Math.abs(di)>=Math.abs(dj)?[Math.sign(di),0]:[0,Math.sign(dj)]};const pick=ok=>{const q=rng(T.seed^0xde45),n={pk:0,park:0,bike:0,bus:0,hok:0,shed:0};/* one 広場・グラウンド (a sports ground: 2×2 open lots at one level, off the street) */{const G=[];B.forEach(c=>{const Q=[c,nb(c,1,0),nb(c,0,1),nb(c,1,1)];if(Q.every(m=>m&&bare(m)&&fr(m)&&m.e===c.e))G.push([q(),Q])});if(G.length&&q()<.85){const Q=G.sort((p,r)=>r[0]-p[0])[0][1];if(ok(Q,1))Q.forEach((c,i)=>{c.use={k:'gnd',f:fw(Q[0]),sd:Math.floor(q()*1e6),a:i===0}})}}B.forEach(c=>{if(c.use||q()<.3)return;const f=rdS(c),h=hS(c);let k,d=f||fw(c);if(c.e>=3){if(n.hok<1&&!nx(c)&&q()<.4)k='hok';else return}else if(f&&n.pk<4&&q()<.45)k='pk';else if(f&&nx(c,1)&&n.bike<2&&q()<.6)k='bike';else if(f&&!nb(c,...f).lane&&n.bus<1&&q()<.3)k='bus';else if(h&&n.shed<6&&q()<.5){k='shed';d=h}else if(!h&&n.park<(N>=15?2:1)&&q()<.4)k='park';else if(!nx(c)&&n.hok<1&&q()<.2)k='hok';else return;if(!ok([c],k==='park'))return;n[k]++;c.use={k,f:d,sd:Math.floor(q()*1e6)}})};/* 7: one 空き地 is a patch of open lawn lots joined edge to edge at one level (roads, buildings, landmarks and level steps part them). It holds at most one big use (a 児童公園 or a 運動場) and at most one more item, never within two lots of the other; what does not fit is tried on later lots, so the uses spread over the town, and never more of them than the plain choice above would make */let m=0;pick(()=>++m);B.forEach(c=>{delete c.use});const A=new Map();B.forEach(c=>{if(A.has(c))return;const a={n:0,big:0,u:[]},S=[c];A.set(c,a);for(let i=0;i<S.length;i++)D4.forEach(([x,y])=>{const o=nb(S[i],x,y);if(o&&bare(o)&&o.e===S[i].e&&!A.has(o)){A.set(o,a);S.push(o)}})});let k=0;pick((Q,big)=>{const a=A.get(Q[0]);if(k>=m||a.n>=2||big&&a.big||a.u.some(o=>Q.some(c=>Math.max(Math.abs(c.i-o.i),Math.abs(c.j-o.j))<3)))return false;a.n++;a.big+=big;a.u.push(...Q);k++;return true})}/* [lotlevel] (later_list 182) where a lot use that people visit stands: a 児童公園, a 運動場 or a 祠 goes on the town's lowest open level, near a street, where there is room there; it stays on a raised level only when no spot is left below, or in a hill town (丘の上, 山あい) whose open ground is mostly raised. Wherever it stands, its open side faces a way in: the plots in front are free open lawn or the street on its own level, from which a walk on that level reaches a street. A use with no such side moves; where no spot has one it is left out. No random draw: only where these uses stand and which way they face changes (c.uw: a plot in front of a way in, kept free of moved trees, flights of steps and other uses; it holds the use's plots) */{const D4=[[1,0],[-1,0],[0,1],[0,-1]],nb=(c,a,b)=>C[c.i+a]?.[c.j+b],bare=c=>!!c&&c.t==='grass'&&!c.o&&!c.clear&&!c.flw&&!c.fld&&!c.grv&&!c.pond&&!c.bsn&&!c.wet&&!c.rail&&!c.railCut&&!c.lkp&&!c.fallc&&!c.fore&&!c.fst&&!c.tana&&!c.sandFore,O=all.filter(bare),lo=Math.min(...O.map(c=>c.e)),hill=(T.ter==='丘の上'||T.ter==='山あい')&&O.filter(c=>c.e>lo).length*2>O.length,rdq=c=>c.t==='road'||c.t==='bridge',/* ground people walk on, as main's way to every front door counts it (a house's plot is passable round the house), but no other lot use */wk=c=>!!c&&!c.use&&(rdq(c)||!isW(c)&&!c.bsn&&!c.wet&&!c.rail&&c.t!=='field'&&c.o?.k!=='lm'),/* the walk on one level from n to a street (its length in plots, or -1), never through the use itself (S) */way=(n,S)=>{const e=n.e,sn=new Set([n]),q=[[n,0]];for(let k=0;k<q.length;k++){const [u,d]=q[k];if(rdq(u))return d;D4.forEach(([a,b])=>{const v=nb(u,a,b);if(v&&!sn.has(v)&&!S.includes(v)&&v.e===e&&wk(v)){sn.add(v);q.push([v,d+1])}})}return -1},/* a side d of the use S is a way in when the plots in front are the street or lawn on its level (a tree on one of a ground's two is passed by), at least one of them free (fr: the street or lawn with nothing on it), and the walk from a free one reaches a street */fr=(S,d)=>S.map(s=>nb(s,...d)).filter(n=>n&&!S.includes(n)&&(rdq(n)||!n.o)),side=(S,d)=>{const F=S.map(s=>nb(s,...d)).filter(n=>!S.includes(n));if(!F.length||!F.every(n=>n&&n.e===S[0].e&&(rdq(n)||n.t==='grass'&&wk(n)&&(!n.o||n.o.k==='t')&&!hu(n))))return -1;const w=fr(S,d).map(n=>way(n,S)).filter(x=>x>=0);return w.length?Math.min(...w):-1},/* the side it faces: the one it has if that is a way in, or else the side with the shortest walk to a street */best=(S,f)=>{const w0=side(S,f);if(w0>=0)return [f,w0];let r=null;D4.forEach(d=>{const w=side(S,d);if(w>=0&&(!r||w<r[1]))r=[d,w]});return r},put=(S,U,d)=>{S.forEach((c,i)=>{c.use={...U[i],f:d}});fr(S,d).forEach(n=>{n.uw=S})},/* main's 空き地 (open lots joined edge to edge at one level): at most one big use and one more item, two lots apart */A=new Map(O.flatMap(c=>{const S=[c],sn=new Set(S);for(let i=0;i<S.length;i++)D4.forEach(([x,y])=>{const o=nb(S[i],x,y);if(bare(o)&&o.e===S[i].e&&!sn.has(o)){sn.add(o);S.push(o)}});return [[c,S]]})),room=(Q,big)=>{const a=A.get(Q[0]),U=a.filter(c=>c.use),it=U.filter(c=>c.use.k!=='gnd'||c.use.a);return it.length<2&&!(big&&it.some(c=>c.use.k==='park'||c.use.k==='gnd'))&&!U.some(o=>Q.some(c=>Math.max(Math.abs(c.i-o.i),Math.abs(c.j-o.j))<3))},hb=(c,k)=>D4.some(([a,b])=>nb(c,a,b)?.o?.k===k),/* a house a level up beside it may get its own flight of steps down on to it */hu=c=>D4.some(([a,b])=>{const n=nb(c,a,b);return n?.o?.k==='b'&&n.e>c.e}),/* a spot for the kind (main's rules for it): its plots, or null */spot=(k,c)=>{if(k!=='gnd')return bare(c)&&!c.use&&!c.uw&&!hu(c)&&(k==='park'?c.e<=2&&!hb(c,'b'):!hb(c,'lm'))&&room([c],k==='park')?[c]:null;const Q=[c,nb(c,1,0),nb(c,0,1),nb(c,1,1)];return Q.every(m=>bare(m)&&!m.use&&!m.uw&&!hu(m)&&m.e===c.e&&m.e<=2&&!hb(m,'b')&&!D4.some(([a,b])=>{const n=nb(m,a,b);return n&&n.t==='road'&&!n.rail&&n.e===m.e}))&&room(Q,1)?Q:null};/* the big uses first (a 祠 never takes the room a park or a ground needs) */all.filter(c=>c.use&&(c.use.k==='park'||c.use.k==='hok'||c.use.k==='gnd'&&c.use.a)).sort((p,q)=>(p.use.k==='hok')-(q.use.k==='hok')).forEach(c0=>{const u=c0.use,k=u.k,S=k==='gnd'?[c0,nb(c0,1,0),nb(c0,0,1),nb(c0,1,1)]:[c0],U=S.map(c=>c.use);const b0=best(S,u.f);if(b0&&(c0.e===lo||hill)){put(S,U,b0[0]);return}/* it moves: lifted off its plots, it takes the best spot on the lowest level that has room (nearest a street, then nearest where it stood), or else stays where it was if that has a way in, or else the best spot on a raised level */S.forEach(c=>{delete c.use});let P=null;all.forEach(c=>{const Q=spot(k,c);if(!Q)return;const b=best(Q,u.f);if(!b)return;const s=[Q[0].e===lo?0:1,b[1],Math.abs(c.i-c0.i)+Math.abs(c.j-c0.j)];if(!P||(s[0]-P.s[0]||s[1]-P.s[1]||s[2]-P.s[2])<0)P={Q,b,s}});if(P&&(P.s[0]===0||!b0))put(P.Q,U,P.b[0]);else if(b0)put(S,U,b0[0])})}return {N,C,all,maxE:Math.max(...all.map(c=>c.e)),ring,apex,pond,fall,lms,wf};
 }
 
 /* ===== deepBasin: a basin cut into flat ground (a lake, a pond). Self-contained, so other features can share it =====
@@ -1317,7 +1317,7 @@ const bedWinter=mkW('w_viola',({w,d,h,r,P})=>{const {kh,A,B}=wBox(P,r,w,d,h),hf=
       geo=BGU.mergeGeometries(parts);geo.computeVertexNormals();HEDGE.set(key,geo)}
     const m=new THREE.Mesh(geo,mat('#ffffff',{vertexColors:true,flatShading:true,roughness:.9}));m.castShadow=true;m.receiveShadow=true;return m};
   /* every winter hedge, dressed alike (案 winterhedge): the shared clipped hedges and bushes (hedgeM0 hands winter over to hedgeW: the same shapes from the same kind of own random sequence)
-     and the block hedges built box by box (the park's ring and the clipped bushes in its flower boxes, the library's, the stadium plaza's: hedgeB), each in one vertex-coloured mesh with its own snow
+     and the block hedges built box by box (the park's ring and the clipped bushes in its flower boxes, the library's, the stadium plaza's: hedgeR, each run one continuous body), each in one vertex-coloured mesh with its own snow
      (the snow shader leaves vertex-coloured materials alone). 雪をかぶった常緑の生垣. HWX (look 1, after snow on clipped box and イヌツゲ hedges): the leaves a deep winter green; on each block a soft rounded cushion of snow that covers the top and the shoulders and hangs 4 mm over the free sides; on each bush a dome down to ~55° from the crown
      hwA(r): a hedge's parts (r its own random sequence) and the helpers that add to them. paint: colour by height between y0 and y1, k0 (dark) to k1 (light), each point varied by up to ±j;
      snow: SNW (the snow's pale blue-grey) shaded by height, the points above pat in the noise letting the leaves (HWX.show) through; ys(b,x,z): the height of block b's top at x,z (over its rounded shoulders, radius b.R);
@@ -1360,14 +1360,52 @@ const bedWinter=mkW('w_viola',({w,d,h,r,P})=>{const {kh,A,B}=wBox(P,r,w,d,h),hf=
           b.translate(cx,0,0);A.paint(b,G[(q+Math.floor(r()*2))%G.length],0,h,k0,k1,j);HWX.box(A,{x:cx,y:0,z:0,w,h:hh,d,R,q,top:1,f:[q===0,q===n-1,1,1]})}}
       const geo=BGU.mergeGeometries(A.parts);geo.computeVertexNormals();HEDGEW.set(key,geo)}
     const m=new THREE.Mesh(HEDGEW.get(key),mat('#ffffff',{vertexColors:true,flatShading:true,roughness:.9}));m.castShadow=m.receiveShadow=true;return m};
-  /* the block hedges in winter: L lists the boxes [x,y(base),z,w,h,d,tone] in the parent's frame. A block is a top when no block stands on it; a side is free unless a block of the same
-     height range lies within 12 mm beside it. Roughness .8 (not a leafy .85/.9): like the plain blocks it replaces, it is not one of the plants the reveal grows */
-  const hedgeB=L=>{const A=hwA(rng(L.reduce((s,b)=>s+Math.round(b[0]*1e3+b[2]*700+b[4]*3e3),7)>>>0)),G=HWX.G,[k0,k1,j]=HWX.k,
-      bs=L.map(([x,y,z,w,h,d,t],q)=>({x,y,z,w,h,d,t,q,R:0})),
-      nb=(b,ax,s)=>bs.some(o=>o!==b&&o.y<b.y+b.h&&b.y<o.y+o.h&&(ax?Math.abs(o.z-b.z)<(o.d+b.d)/2-.001&&Math.abs(s*(o.x-b.x)-(o.w+b.w)/2)<.012:Math.abs(o.x-b.x)<(o.w+b.w)/2-.001&&Math.abs(s*(o.z-b.z)-(o.d+b.d)/2)<.012));
-    bs.forEach(b=>{b.top=!bs.some(o=>o.y>b.y&&Math.abs(o.x-b.x)<.005&&Math.abs(o.z-b.z)<.005);b.f=[!nb(b,1,-1),!nb(b,1,1),!nb(b,0,-1),!nb(b,0,1)]});
-    bs.forEach(b=>{A.paint(new THREE.BoxGeometry(b.w,b.h,b.d).translate(b.x,b.y+b.h/2,b.z),G[b.t%G.length],b.y,b.y+b.h,k0,k1,j);HWX.box(A,b)});
-    const geo=BGU.mergeGeometries(A.parts);geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat('#ffffff',{vertexColors:true,flatShading:true,roughness:.8}));m.castShadow=m.receiveShadow=true;return m};
+  /* the block hedges as continuous clipped hedges (案 hedgeseam). runs: [{p:[[x,z],...] the centre line (an L or a U turns at mitred corners), y its base, w its width, h its height}] in the
+     parent's frame. Each run is a rounded profile (straight sides, shoulders of radius R, a flat top) swept along the line at every 2 cm or less, its ends rounded by R in plan and elevation and
+     closed, the surface swaying a few mm (a low wave along the run: clipped tsuge, not stacked boxes; less on low hedges); no underside (it stands on its ledge, kerb or soil). GS: spring to autumn, the greens to use (no snow); without it winter: HWX's greens and the snow.
+     The snow: one soft roll along the top, thickest over the middle, down over the shoulders to 4 mm past the sides, its lip turned back 6 mm into the hedge; at each end it is drawn in with the
+     hedge's rounding and sinks into it (its closing fan lies inside the hedge, 0.25 R in from the end).
+     Its own random sequence; roughness .8 (not a leafy .85/.9): like the plain blocks it replaces, not one of the plants the reveal grows */
+  const hedgeR=(RUNS,GS)=>{const r=rng(RUNS.reduce((s,u)=>s+Math.round(u.p[0][0]*1e3+u.p[0][1]*700+u.h*3e3),7)>>>0),sn=!GS,G=(GS||HWX.G).map(c=>new THREE.Color(c)),[k0,k1,j]=sn?HWX.k:[.9,1.04,.03],SC=new THREE.Color(SNW),SH=new THREE.Color(HWX.show),T=.017,
+      hs=(x,y,z)=>{const v=Math.sin(x*91.7+y*47.3+z*13.1)*43758.5453;return v-Math.floor(v)-.5},c=new THREE.Color(),BD={p:[],c:[],i:[]},SN={p:[],c:[],i:[]};
+    /* rings of points [x,y,z,r,g,b], all of one length: quads between neighbours, a fan closing each end (the first ring's fan faces back along the run) */
+    const sweep=(M,rings,c0,c1)=>{const n=rings[0].length,o=M.p.length/3,put=q=>{M.p.push(q[0],q[1],q[2]);M.c.push(q[3],q[4],q[5])};rings.forEach(R=>R.forEach(put));
+      for(let a=0;a+1<rings.length;a++)for(let b=0;b+1<n;b++){const A=o+a*n+b,B=A+1,C=B+n,D=A+n;M.i.push(A,B,C,A,C,D)}
+      [[0,c0,1],[rings.length-1,c1,-1]].forEach(([a,cen,sg])=>{const ci=M.p.length/3;put(cen);for(let b=0;b<n;b++){const A=o+a*n+b,B=o+a*n+(b+1)%n;M.i.push(...(sg>0?[ci,B,A]:[ci,A,B]))}})};
+    RUNS.forEach(u=>{const P=u.p,hw=u.w/2,R=Math.min(.016,u.h*.25,hw*.5),am=Math.min(1,u.h/.1),ph=[r()*6.283,r()*6.283,r()*6.283,r()*6.283],sv=[0];
+      for(let a=1;a<P.length;a++)sv.push(sv[a-1]+Math.hypot(P[a][0]-P[a-1][0],P[a][1]-P[a-1][1]));
+      const L=sv[sv.length-1],V=sv.slice(1,-1),S=[0,.134*R,.5*R,R,L-R,L-.5*R,L-.134*R,L,...V];
+      /* the stations: each end's rounding (R(1-sin φ) for φ 90°, 60°, 30°, 0°), the corners, and every 2 cm or less between, none within the half width of a corner (the inner side would fold) */
+      for(let a=0;a+1<P.length;a++){const k=Math.ceil((sv[a+1]-sv[a])/.02);for(let q=1;q<k;q++){const s=sv[a]+(sv[a+1]-sv[a])*q/k;if(s>R+.004&&s<L-R-.004&&!V.some(v=>Math.abs(s-v)<hw+.004))S.push(s)}}
+      S.sort((a,b)=>a-b);
+      /* the centre and the sideways unit at s (at a corner the mitre, lengthened so the sides stay parallel) */
+      const nrm=a=>{const dx=P[a+1][0]-P[a][0],dz=P[a+1][1]-P[a][1],l=Math.hypot(dx,dz);return [-dz/l,dx/l]},
+        at=s=>{const v=V.findIndex(v=>Math.abs(v-s)<1e-9);if(v>=0){const n1=nrm(v),n2=nrm(v+1),mx=n1[0]+n2[0],mz=n1[1]+n2[1],k=(mx*mx+mz*mz)/(mx*n1[0]+mz*n1[1])/Math.hypot(mx,mz);return [P[v+1][0],P[v+1][1],mx/Math.hypot(mx,mz)*k,mz/Math.hypot(mx,mz)*k]}
+          let a=0;while(a<P.length-2&&s>sv[a+1])a++;const t=(s-sv[a])/(sv[a+1]-sv[a]),n=nrm(a);return [P[a][0]+(P[a+1][0]-P[a][0])*t,P[a][1]+(P[a+1][1]-P[a][1])*t,n[0],n[1]]},
+        dl=s=>{const e=Math.max(0,R-s,s-(L-R));return R-Math.sqrt(Math.max(0,R*R-e*e))},
+        /* the profile drawn in by d (an end's rounding): [side, normal] from the left foot over the top to the right foot */
+        prof=d=>{const w=hw-d,H=u.h-d,rr=Math.max(0,R-d),Q=[[-w,0,-1,0],[-w,(H-rr)/3,-1,0],[-w,(H-rr)*2/3,-1,0]];
+          for(let q=0;q<4;q++){const t=Math.PI-q*Math.PI/6;Q.push([-w+rr+rr*Math.cos(t),H-rr+rr*Math.sin(t),Math.cos(t),Math.sin(t)])}
+          for(let q=1;q<4;q++)Q.push([-(w-rr)+(w-rr)*q/2,H,0,1]);
+          for(let q=0;q<4;q++){const t=Math.PI/2-q*Math.PI/6;Q.push([w-rr+rr*Math.cos(t),H-rr+rr*Math.sin(t),Math.cos(t),Math.sin(t)])}
+          Q.push([w,(H-rr)*2/3,1,0],[w,(H-rr)/3,1,0],[w,0,1,0]);return Q},
+        /* the sway along the normal: a low wave along the run, a little leafy roughness; on the shoulders only as much as is left of them (drawn in to an edge at the ends, they do not sway: the end stays flat) */
+        sw=(s,q,d)=>((q>2&&q<7)||(q>9&&q<14)?Math.max(0,R-d)/R:1)*am*(.0016*Math.sin(s*23+ph[0]+q*.15)+.001*Math.sin(s*57+ph[1]-q*.3)+.0005*Math.sin(s*131+ph[2]+q*.6)+.0009*hs(s*7,q,u.h)),
+        pt=(f,X,Y,col)=>[f[0]+f[2]*X,u.y+Y,f[1]+f[3]*X,col.r,col.g,col.b],
+        leaf=(s,q,Y)=>{c.copy(G[0]).lerp(G[1%G.length],.5+.5*Math.sin(s*7+ph[3])).lerp(G[2%G.length],.25+.25*Math.sin(s*13+q*.4+ph[2]));
+          return c.multiplyScalar(Math.min(1.2,(k0+(k1-k0)*Math.max(0,Math.min(1,Y/u.h)))*(1+2*Math.max(j,.06)*hs(s*3.1,q*.53,Y*2.9))))};
+      sweep(BD,S.map(s=>{const f=at(s),d=dl(s);return prof(d).map(([x,y,ex,ey],q)=>{const e=sw(s,q,d),Y=y+ey*e;return pt(f,x+ex*e,Y,leaf(s,q,Y))})}),
+        pt(at(0),0,(u.h-R)*.45,leaf(0,7,(u.h-R)*.45)),pt(at(L),0,(u.h-R)*.45,leaf(L,7,(u.h-R)*.45)));
+      /* the snow roll: from the hedge's top points (the same sway) out by its thickness; f thins it (the drawn-in rings at the ends) */
+      if(sn){const sr=(s,d,f)=>{const F=at(s),Q=prof(d),w=hw-d,rr=Math.max(0,R-d),H=u.h-d,
+          sc=(X,Y)=>{c.copy(SC).multiplyScalar(.8+.2*Math.max(0,Math.min(1,(Y-u.h+.01)/(T+.01))));const Wp=pt(F,X,Y,c);if(hs(Wp[0]*1.7,Wp[1]*.3,Wp[2]*2.3)>.32){c.setRGB(Wp[3],Wp[4],Wp[5]).lerp(SH,.6);Wp[3]=c.r;Wp[4]=c.g;Wp[5]=c.b}return Wp},
+          o=[sc(-(w-.006),H-rr-.011),sc(-(w+sw(s,3,d)+.004),H-rr-.005)];
+        for(let q=3;q<=13;q++){const [x,y,ex,ey]=Q[q],v=Math.min(1,Math.abs(x)/w),t=sw(s,q,d)+f*(.004+(T-.004)*(1-v**4)+.0008*hs(s*11,q,3.1));o.push(sc(x+ex*t,y+ey*t))}
+        o.push(sc(w+sw(s,13,d)+.004,H-rr-.005),sc(w-.006,H-rr-.011));return o};
+      sweep(SN,[sr(.25*R,R,.2),...S.filter(s=>s>.5*R-1e-9&&s<L-.5*R+1e-9).map(s=>sr(s,dl(s),1)),sr(L-.25*R,R,.2)],
+        pt(at(.25*R),0,u.h-R-.008,SC),pt(at(L-.25*R),0,u.h-R-.008,SC));}});
+    const geo=M=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(M.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(M.c,3));g.setIndex(M.i);g.computeVertexNormals();return g};
+    const m=new THREE.Mesh(sn?BGU.mergeGeometries([geo(BD),geo(SN)]):geo(BD),mat('#ffffff',{vertexColors:true,flatShading:false,roughness:.8}));m.castShadow=m.receiveShadow=true;return m};
   const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,230,160,1)');gr.addColorStop(.35,'rgba(255,200,110,.45)');gr.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
   const poolG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),poolM=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:.38,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false,clippingPlanes:CLIP});/* clipped to the island like the cars, so an edge lamp's pool never hangs in the air past the cliff */
   const glowMat=new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
@@ -1660,9 +1698,9 @@ const bedWinter=mkW('w_viola',({w,d,h,r,P})=>{const {kh,A,B}=wBox(P,r,w,d,h),hf=
       /* rs: the driveways (each with its own dropped kerb, [u0,u1,top]), wk: footpaths ([u0,u1,height,start,colour]); top: the height of the landmark's own drive at the plot's edge, where its ramp starts */
       LMG={hall:{rs:[[.62,.94,0.004]],wk:[[-.24,.08,0.003,.99,'#d2ccc1']],k:.011}/* no drive to the door: the car park's own way in, the entrance's path on to the pavement */,hospital:{rs:[[0,.28],[.74,.92]],wk:[[-.24,-.04,.012,1,'#d2ccc1',1]],k:.011,lv:1}/* no drive to the door (as at the hall): the entrance's walk (the hall's granite setts) from the plot's edge on to the pavement, the car park's way in, the ambulance lane; all level with the street */,school:{r:[-.26,.26],top:.02},stadium:{w:.4,c:'#e9e5e1'/* a footpath in the plaza's own pale paving, the entrance's width (.3) and a little more; no driveway, so no car park either */},onsen:{w:.3,c:'#c9c1b0',h:.004,v0:-.195/* the inn's stone path, at its own width, from its curtained door on to the street (no driveway) */},zoo:{r:[-.3,.3],k:.041,top:.036/* chosen: driveway only, no car park */},
         torii:{own:1/* the gate stands in the plain ground, no approach paved to it */},clock:{v0:.48,w:.26},light:{v0:.68,w:.2},mill:{own:1/* the windmill stands in the plain ground; its door is turned under the sails elsewhere */},wheel:{own:1/* the wheel stands in the plain ground, no path */},stage:{own:1/* so does the open-air stage */},fountain:{w:.36},library:{w:.36}/* plain ground round the plot, a 0.36 footpath from the front to the street (the forecourt itself is the landmark's own) */,park:{u:-.18,w:.42},
-        newtown:{w:.36},temple:{w:.4,c:'#d2cabb'},castle:{w:.36,c:'#d2cabb',v0:.755/* from the gate's portal */},arcade:{w:.5}/* the same: plain ground, one footpath to the street (temple and castle in a warmer stone) */,heart:{own:1/* the heart plaza stands in the plain ground, no path */}},
+        newtown:{w:.36},temple:{w:.4,c:'#d2cabb',v0:.81,h:.004},castle:{w:.36,c:'#d2cabb',v0:.755/* from the gate's portal */},arcade:{w:.5}/* the same: plain ground, one footpath to the street (temple and castle in a warmer stone) */,heart:{own:1/* the heart plaza stands in the plain ground, no path */}},
       /* landmarks that stand level with the ground round them: their own paving (or lawn) is this thick and is let into the ground, its top at the ground's height */
-      LFL={hall:.02,hospital:.02,onsen:.03,castle:.03},
+      LFL={hall:.02,hospital:.02,onsen:.03,castle:.03,temple:.03},
       lgRef=c=>c&&c.t==='plaza'?(c.o?.k==='lm'?c.o.ref:c.fref):null,LG=c=>{if(!LGV)return false;const r=lgRef(c);return !!(r&&r.lm!=='station')};
     /* the wind in a part's own frame (its parents only ever turn about y): windYaw(o) turns o's +x downwind, windIn(o) is the downwind [x,z] in o's frame */
     const yawTo=o=>{let a=0;for(let p=o;p&&p!==world;p=p.parent)a+=p.rotation.y;return a},windYaw=o=>Math.atan2(-T.wind[1],T.wind[0])-yawTo(o.parent),windIn=o=>{const a=yawTo(o),c=Math.cos(a),n=Math.sin(a);return [T.wind[0]*c-T.wind[1]*n,T.wind[0]*n+T.wind[1]*c]};
@@ -2027,7 +2065,7 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
       const key=(p,q)=>p<q?p+','+q:q+','+p,done=new Set(),cand=new Map();
       land.forEach(c=>D4.forEach(([a,b])=>{const n=C[c.i+a]?.[c.j+b];if(!n||!id.has(n)||c.bsn||n.bsn||c.wet||n.wet)return;const dh=topY(c)-topY(n);if(dh<.05||dh>.65)return;
         const p=fd(id.get(c)),q=fd(id.get(n)),k=key(p,q);/* a narrow flight up to one house's door (or a flight from a door) reaches only that house, so it does not join the levels: only flights whose top is open ground or a landmark count */
-        const sa=stairAt(c,a,b);if((sa&&!sa.mid&&c.o?.k!=='b')||(lsAt(c,a,b)&&c.o?.k!=='b')||n.fst){done.add(k);return}if(!nb.get(p)||!nb.get(q)||rd(c)||bld(n)||c.o?.k==='b'||c.rail||n.rail/* never onto the railway line */)return;
+        const sa=stairAt(c,a,b);if((sa&&!sa.mid&&c.o?.k!=='b')||(lsAt(c,a,b)&&c.o?.k!=='b')||n.fst){done.add(k);return}if(!nb.get(p)||!nb.get(q)||rd(c)||bld(n)||c.o?.k==='b'||c.rail||n.rail/* never onto the railway line */||c.use||n.use||c.uw||n.uw/* [lotlevel] nor onto a lot use or the plot in front of its way in */)return;
         const sc=-(bld(c)?8:0)-(n.o?12:0)-(n.t==='field'||n.fld?15:0)+(rd(n)?-6:8)-dh*20-((c.i*7+c.j*13+a*3+b*5)%5)*.1,o=cand.get(k)||[];o.push({sc,c,n,a,b});cand.set(k,o)}));
       cand.forEach((V,k)=>{if(done.has(k))return;V.sort((p,q)=>q.sc-p.sc);const v=V[0];if(rd(v.n)){if(!STAIRS.has(v.c))STAIRS.set(v.c,{a:v.a,b:v.b,c:[WX(v.c.i)+.5,WX(v.c.j)+.5]});else return}else{addLS(v.c,v.a,v.b);const f=LSTAIR.find(f=>f.c===v.c&&f.a===v.a&&f.b===v.b);if(f)f.alt=V.slice(1).filter(w=>!rd(w.n))/* [stairwidth] its other places, best first */}done.add(k)})}
     /* 「階段から一筆書きで行って、いちばんたどり着きやすい面」: each building's door goes on the face that is quickest to walk to from the way onto its level: the top of a flight
@@ -2093,7 +2131,7 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
             if(Math.abs(dh)<.05){if(fl(v))go(v,1500,['f',v]);else if(fl(u)&&(wk(v)&&!blq(v)||v.t==='road'))go(v,0,null);return}
             if(fl(u)||!wk(v)&&v.t!=='road'||Math.abs(dh)>.65)return;
             const [up,lo,sa,sb]=dh>0?[u,v,a,b]:[v,u,-a,-b];if(rdq(up)||blq(up)||blq(lo)||up.bsn||lo.bsn||lo.t==='bridge'||lo.t==='road'&&STAIRS.has(up))return;
-            go(v,1000+(lo.o?12:0)+(lo.fld?15:0)+Math.abs(dh)*20+(mo(lo)||mo(up)&&!op(up,lo)?400:0),[up,sa,sb])})}
+            go(v,1000+(up.use||lo.use||up.uw||lo.uw?5000:0)/* [lotlevel] onto a lot use or its way in only where nothing else serves the door */+(lo.o?12:0)+(lo.fld?15:0)+Math.abs(dh)*20+(mo(lo)||mo(up)&&!op(up,lo)?400:0),[up,sa,sb])})}
         if(!goal){skip.add(c);continue}if(fl(s0))s0.t='grass';
         for(let v=goal;how.has(v);v=how.get(v)[0]){const e=how.get(v)[1];if(!e)continue;if(e[0]==='f'){e[1].t='grass';continue}const [up,a,b]=e;if(nb(up,a,b).t==='road')STAIRS.set(up,{a,b,c:[WX(up.i)+.5,WX(up.j)+.5],nw:1});else{const k=LSTAIR.length,o=op(up,nb(up,a,b));addLS(up,a,b);if(LSTAIR.length>k)Object.assign(LSTAIR[k],{nw:1},o?{op:1}:{})}}}
       /* [stairwidth] (issue 327) the open mountain is no way to a door: a door reached only across the mountain's slope (up a flight on to its foot) faces instead the street
@@ -2143,12 +2181,12 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
         /* where a moved tree stands in its plot: .28 back from the edge it faces; never within .6 of any front door */
         const DP=L.all.filter(c=>c.o?.k==='b').map(c=>{const [a,b]=doorOf(c);return [c.i+.5+a*.5,c.j+.5+b*.5]}),
           uv=c=>{const e=D4.map(d=>edge(c,d)),du=e[0]>1?1:e[1]>1?-1:0,dv=e[2]>1?1:e[3]>1?-1:0;return [du,dv]};
-        const spot=c=>{if(isW(c)||c.t!=='grass'||c.o||c.use/* [density] a lot with a use of its own takes no moved tree */||c.fld||c.clear||c.bsn||c.grv||c.rail||DZ.has(c)||SZ.has(c))return -1e9;const [du,dv]=uv(c);
+        const spot=c=>{if(isW(c)||c.t!=='grass'||c.o||c.use||c.uw/* [density] a lot with a use of its own takes no moved tree; [lotlevel] nor the plot in front of its way in */||c.fld||c.clear||c.bsn||c.grv||c.rail||DZ.has(c)||SZ.has(c))return -1e9;const [du,dv]=uv(c);
           if(DP.some(([x,z])=>Math.hypot(c.i+.5+du*.22-x,c.j+.5+dv*.22-z)<.6))return -1e9;const e=D4.map(d=>edge(c,d));
           return e[0]+e[1]+e[2]+e[3]-houses(c)*3+((e[0]>1||e[1]>1)&&(e[2]>1||e[3]>1)?2:0)-([[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].some(([a,b])=>C[c.i+a]?.[c.j+b]?.o?.k==='t')?4:0)};
         /* a tree on a doorstep moves to any free plot if no good one is left; one between houses only to a good one */
         L.all.filter(c=>c.o?.k==='t'&&c.o.tr&&(DZ.has(c)||houses(c)>=2&&D4.every(d=>edge(c,d)===0))).forEach(c=>{let to=null,bs=DZ.has(c)?-1e8:1;L.all.forEach(q=>{const v=spot(q);if(v>bs){bs=v;to=q}});if(!to)return;
-          const [du,dv]=uv(to);to.o=c.o;c.o=null;delete to.flw;to.o.tr.forEach((t,k)=>{t.u=.5+du*(.22-k*.2);t.v=.5+dv*(.22-k*.2)})})}
+          const [du,dv]=uv(to);to.o=c.o;c.o=null;delete to.flw;/* [lotlevel] a plot of two trees moved to a spot with no edge to back onto (du=dv=0) no longer stacks them on one point: they stand .2 apart on the diagonal (main stacked them, a z-fighting pair) */const sp=!du&&!dv&&to.o.tr.length>1?.1:0;to.o.tr.forEach((t,k)=>{t.u=.5+du*(.22-k*.2)+sp*(2*k-1);t.v=.5+dv*(.22-k*.2)+sp*(2*k-1)})})}
       /* in front of a door the trees stay, just stepped aside: back from the doorstep and off the line of the door, to the side further from every door's way in */
       {const PP=L.all.flatMap(c=>c.door?.path||[]).map(([x,z])=>[x+N/2,z+N/2]),far=(x,z)=>Math.min(9,...PP.map(p=>Math.hypot(p[0]-x,p[1]-z))),
         side=(l,fp,fm)=>fp>fm?1:fp<fm?-1:Math.sign(l)||1;
@@ -2279,7 +2317,7 @@ vec4 sdf(vec2 p){return texture2D(uSDF,(p+uHN)/(2.*uHN));}
         [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const n=C[c.i+a]?.[c.j+b],mine=MSET.has(n);for(let k=0;k<RS;k++){const t0=edgeH(c,a,b,k),t1=edgeH(c,a,b,k+1),o0=mine?Math.min(t0,edgeH(n,-a,-b,k)):TOPC.has(c)?TTOP.get(c):-.3,o1=mine?Math.min(t1,edgeH(n,-a,-b,k+1)):TOPC.has(c)?TTOP.get(c):-.3;
             if(t0-o0<1e-4&&t1-o1<1e-4)continue;const [xa,za]=edgeP(c,a,b,k),[xb,zb]=edgeP(c,a,b,k+1),/* [mtfoot] where the slope stops above a kept block (a tunnel's hill, a house plot, a road) the cut is faced with the town's dressed retaining-wall stone, not raw soil */col=n&&!mine&&!isW(n)&&(TUN.has(n)||n.e<3)?'#bdb5a8':sideCol((t0+t1)/2),p=[xa,o0,za],qq=[xb,o1,zb],r=[xb,t1,zb],s=[xa,t0,za];tri(col,p,qq,r,[a,0,b]);tri(col,p,r,s,[a,0,b])}});
         /* [paddy] 棚田: inside them the slope is cut into flat terraces along its contours (TQ apart); a point on the edge with open slope keeps the slope's height, so the terraces sit in the mountain rather than on it. The flats are the paddy (water, green, gold or snow by season), the risers grass; no trees grow on them */if(!c.tana)flushCell();RVT=RVGR;fuji(c,q);flushCell();RVT=0}}
-    /* [density] what open lawn holds (see layout): drawn in its cell, in the lot's own frame (t toward its street, or toward the house for a yard; s across); nothing is built on the lawn a door opens onto */const DNDOOR=new Set();L.all.forEach(h=>{if(h.o?.k!=='b')return;const [a,b]=doorOf(h),n=C[h.i+a]?.[h.j+b];if(n)DNDOOR.add(n)});L.all.forEach(c=>{if(c.use?.k!=='gnd'||!c.use.a)return;const Q=[c,C[c.i+1]?.[c.j],C[c.i]?.[c.j+1],C[c.i+1]?.[c.j+1]];/* the ground covers four lots: none of them may hold a door's way or the top or foot of steps */if(Q.some(m=>DNDOOR.has(m)||LSTAIR.some(({c:u,a,b})=>u===m||u.i+a===m.i&&u.j+b===m.j)))Q.forEach(m=>DNDOOR.add(m))});/* [density] 7 空き地に中身（作り込み）: what an open lot holds, each item after a real kind of Japanese neighbourhood plot, drawn in the lot's own frame
+    /* [density] what open lawn holds (see layout): drawn in its cell, in the lot's own frame (t toward its street, or toward the house for a yard; s across); nothing is built on the lawn a door opens onto */const DNDOOR=new Set();L.all.forEach(h=>{if(h.o?.k!=='b')return;const [a,b]=doorOf(h),n=C[h.i+a]?.[h.j+b];if(n)DNDOOR.add(n)});/* [lotlevel] a use that a flight of steps stands on, or whose way in one blocks, is not drawn */{const FL=new Set();LSTAIR.forEach(({c,a,b})=>{FL.add(c);FL.add(C[c.i+a]?.[c.j+b])});STAIRS.forEach((e,c)=>{if(typeof c==='object'){FL.add(c);FL.add(C[c.i+e.a]?.[c.j+e.b])}});L.all.forEach(c=>{if(!FL.has(c))return;if(c.use)DNDOOR.add(c);if(c.uw)c.uw.forEach(q=>DNDOOR.add(q))})}L.all.forEach(c=>{if(c.use?.k!=='gnd'||!c.use.a)return;const Q=[c,C[c.i+1]?.[c.j],C[c.i]?.[c.j+1],C[c.i+1]?.[c.j+1]];/* the ground covers four lots: none of them may hold a door's way or the top or foot of steps */if(Q.some(m=>DNDOOR.has(m)||LSTAIR.some(({c:u,a,b})=>u===m||u.i+a===m.i&&u.j+b===m.j)))Q.forEach(m=>DNDOOR.add(m))});/* [density] 7 空き地に中身（作り込み）: what an open lot holds, each item after a real kind of Japanese neighbourhood plot, drawn in the lot's own frame
        (t toward its street or path, toward the house for a yard; s across). Sizes are those of the town's people (16 cm) and doors (33 cm): 1 = 10 m.
        Benches are meshes of their own that keep no snow (benchG); the rest joins the town's colour batches, so snow settles on it
        as on everything else. No plant is drawn. */
@@ -2499,7 +2537,7 @@ const dnDraw=(c,x0,ty,z0)=>{const u=c.use;if(!u)return false;if(DNDOOR.has(c)){c
       const o=c.o;if(!o)continue;
       if(o.k==='b')building(o,c,x0,ty,z0);
       else if(o.k==='t'){/* a crown never reaches over a neighbouring house: trees step back from any side (or corner) with a building, and a tree squeezed between two houses grows smaller */
-        {const bl=(a,b)=>{const q=C[c.i+a]?.[c.j+b];return q&&(q.o?.k==='b'||q.o?.k==='lm')};o.tr.forEach(t=>{let s2=t.s;for(let k=0;k<2;k++){const r=.3*s2,lo=[bl(-1,0)?r:0,bl(0,-1)?r:0],hi=[bl(1,0)?1-r:1,bl(0,1)?1-r:1];
+        {const bl=(a,b)=>{const q=C[c.i+a]?.[c.j+b];return q&&(q.o?.k==='b'||q.o?.k==='lm'||['park','hok','gnd'].includes(q.use?.k))/* [lotlevel] nor over a 児童公園, 運動場 or 祠 */};o.tr.forEach(t=>{let s2=t.s;for(let k=0;k<2;k++){const r=Math.max(.3*s2,[-1,0,1].some(a=>[-1,0,1].some(b=>['park','hok','gnd'].includes(C[c.i+a]?.[c.j+b]?.use?.k)))?.42*Math.max(s2,.92)-.04:0)/* [lotlevel] beside a lot use, by the crown's own reach (the drawn crown is about .42*s across from the trunk, .3*s is a house's allowance) */,lo=[bl(-1,0)?r:0,bl(0,-1)?r:0],hi=[bl(1,0)?1-r:1,bl(0,1)?1-r:1];
             if(lo[0]>hi[0]||lo[1]>hi[1]){s2*=.78;continue}t.u=Math.min(hi[0],Math.max(lo[0],t.u));t.v=Math.min(hi[1],Math.max(lo[1],t.v));
             [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{if(!bl(a,b))return;const du=a>0?1-t.u:t.u,dv=b>0?1-t.v:t.v,need=r*.9;if(Math.hypot(du,dv)<need){const f=need/Math.max(.01,Math.hypot(du,dv));t.u=a>0?1-du*f:du*f;t.v=b>0?1-dv*f:dv*f;t.u=Math.min(.85,Math.max(.15,t.u));t.v=Math.min(.85,Math.max(.15,t.v))}});break}t.s=s2})}
         let P=o.tr.map(t=>[t.u,t.v]);if(P.length===2){let dx=P[1][0]-P[0][0],dz=P[1][1]-P[0][1],d=Math.hypot(dx,dz);if(d<.01){dx=dz=1;d=Math.SQRT2}
@@ -3460,7 +3498,105 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
               st.rotateX(-Math.PI/2).translate(0,.004,0).applyMatrix4(o.matrix);add(st,'#fbfaf1',{side:THREE.DoubleSide,flatShading:false,roughness:.7});
               add(new THREE.CylinderGeometry(.0068,.0045,.009,7,1,true).translate(0,.0085,0).applyMatrix4(o.matrix),'#f2b42c',{side:THREE.DoubleSide,flatShading:false,roughness:.6})}}}));
         grid(.135,(x,z)=>{const e=E[Math.floor(q()*3)],ry=q()*6.283,s=.85+q()*.35;if(!onSteps(x,z,.04))put1(e,x,ty,z,ry,s)});return}}
+    /* the 一面の花畑 of a 桃 town is a 花桃の里 (after 月川温泉郷 and 昼神 in April): rounded 花桃 trees about .42 tall (well under a house's eaves, a little over
+       half the town's other trees), each a short trunk splitting low into limbs under a thick mound of blossom clusters, in staggered rows .26 apart either side of a gravel walk down the middle of the field the way that leads somewhere (ax), each crown
+       apart from its neighbours by a small gap or a darker seam; the rows run on from cell to cell, and their trunks stay RC in from a field's outer edge, so every crown stays inside
+       its own cell. Each tree is one colour, 紅, 桃 or 白 (P), in drifts: neighbours mostly share a colour, and 白 stands in short ribbons between the deeper
+       pinks. Its limbs show only beneath its crown; its fallen petals lie on the lawn round it and on the walk.
+       Every tree is three instances (FLI): a crown (one of three shapes, tinted per tree), the wood of that shape, and its petals */
+    function momoField(x0,ty,z0,xl,xh,zl,zh,q,cc,P){const RC=.17,SP=.26,PW=.07,Y0=.075,V=THREE.Vector3,
+        hs=(a,b,d)=>{let h=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(d,83492791);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296},
+        /* tree shape i (0, 1, 2), from its own seed, at the origin: a short trunk that splits at hip height (Y0) into three or four limbs rising out at 55 to 65
+           degrees; a large cluster of blossom at each limb's end, a smaller one between each two limbs on a side shoot, and one or two over the middle on a
+           leader, so the crown is a thick mound of clusters, rounded to vase-shaped; the side clusters sit nearly as high as the end ones, so no lobe hangs
+           below the mound, and the limbs show only beneath it. Every limb and shoot ends inside a cluster. limbs: [from, to, radius]; clusters: [centre, radius] */
+        TS=i=>{const r=rng(i*977+5),n=i===1?4:3,a0=r()*6.28,A=new V(0,Y0-.012,0),L=[],C=[];
+          for(let l=0;l<n;l++){const a=a0+l*6.283/n+(r()-.5)*.4,el=1.04+r()*.13,len=.14+r()*.02,o=new V(Math.cos(a),0,Math.sin(a)),d=o.clone().multiplyScalar(Math.cos(el)).setY(Math.sin(el)),
+              B=A.clone().addScaledVector(d,len),sa=a+3.1416/n,S=A.clone().addScaledVector(d,len*.45),M=new V(Math.cos(sa)*.058,.205+r()*.02,Math.sin(sa)*.058),R=.07+r()*.006,P=B.clone().add(new V(0,.03,0));
+            L.push([A,B,.0105],[S,M,.0062]);C.push([P,R],[M,.06+r()*.006])}
+          const tp=[];for(let t=0;t<(i===2?2:1);t++){const a=a0+.9+t*3.1,o=i===2?.03:.01;tp.push(new V(Math.cos(a)*o,.27+r()*.015-(i===2?.01:0),Math.sin(a)*o))}
+          tp.forEach(p=>C.push([p,(i===2?.068:.078)+r()*.006]));L.push([A,tp.reduce((s,p)=>s.add(p),new V()).divideScalar(tp.length),.008]);return{L,C}},
+        /* a tapering rod from a to b, its foot r0 across */
+        rod=(a,b,r0,r1,sg)=>{const d=b.clone().sub(a),l=d.length();return new THREE.CylinderGeometry(r1,r0,l,sg,1,true).translate(0,l/2,0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0,1,0),d.normalize())).translate(a.x,a.y,a.z)},
+        /* crown shape k (0-2), the wood of shape k-5 (5-7), petals under a tree (3) or on the walk (4), each at the origin */
+        E=k=>{const key='momoV|'+k;let e=FLI.get(key);if(e)return e;const r=rng(k*131+11);
+          if(k>4){/* the trunk (its foot 3 mm into the lawn, closed on top), the limbs and side shoots */
+            const{L}=TS(k-5),gs=[new THREE.CylinderGeometry(.016,.022,Y0+.003,7,1,false).translate(0,(Y0-.003)/2,0)];
+            for(const[a,b,w]of L)gs.push(rod(a,b,w,w*.55,5));
+            e={parts:[{g:BGU.mergeGeometries(gs,false),m:mat('#3e2c28',{roughness:.9})}],list:[]}}
+          else if(k>2){/* fallen petals: small diamonds tilted 6 to 20 degrees, their lowest corner 1.2 mm above the ground, none touching another; under a tree
+               in a ring round its trunk (out to .11), on the walk over a stretch .24 long and .1 wide */
+            const n=k===3?12:9,ps=[];for(let t=0;ps.length<n&&t<500;t++){const a=r()*6.28,d=.032+Math.sqrt(r())*.07,p=k===3?[Math.cos(a)*d,Math.sin(a)*d]:[(r()-.5)*.22,(r()-.5)*.09];
+              if(ps.every(o=>Math.hypot(o[0]-p[0],o[1]-p[1])>.017))ps.push(p)}
+            const gs=ps.map(([x,z])=>{const b=r()*6.28,g=new THREE.PlaneGeometry(.0055,.0055).rotateZ(.785).scale(1.5,1,1).rotateX(-Math.PI/2).rotateY(r()*6.28)
+                .applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new V(Math.cos(b),0,Math.sin(b)),.1+r()*.25));g.computeBoundingBox();return g.translate(x,.0012-g.boundingBox.min.y,z)});
+            e={parts:[{g:BGU.mergeGeometries(gs,false),m:mat('#ffffff',{roughness:.85})}],list:[],cl:[]}}
+          else{/* the crown: the clusters, each a ball pushed out into nine soft lobes of blossom and a little flatter beneath, with what lies inside another
+               cluster's own lobed surface left out (ins: the clusters a point lies in, the point taken back through each one's flattening and set against its
+               mean radius that way, less 1% for the facets; a triangle goes only when one cluster holds all three of its corners), so the clusters
+               always close on each other and the crown is one closed mass. Each corner gets a grey shade, so the tree's own colour (its instance colour)
+               is only darkened, never changed: lighter on top and outside, darker in the creases where clusters meet and towards the crown's underside */
+            const{C}=TS(k),gs=[],y0=Y0+.03,y1=.37,p=new V(),u=new V(),
+              BS=C.map(()=>{const B=[];for(let b=0;b<9;b++){const y=r()*1.6-.6,h=Math.sqrt(1-y*y),a=r()*6.28;B.push([Math.cos(a)*h,y,Math.sin(a)*h,.08+r()*.1])}return B}),
+              lob=(B,x,y,z)=>{let b=0;for(const[bx,by,bz,am]of B){const a=Math.acos(Math.max(-1,Math.min(1,x*bx+y*by+z*bz)));b+=am*Math.exp(-a*a/.09)}return b},
+              ins=(p,j)=>C.reduce((m,[c,R],i)=>{if(i===j)return m;u.subVectors(p,c);u.y/=u.y<0?.72:.92;const l=u.length();u.divideScalar(l);return l<R*(.9+lob(BS[i],u.x,u.y,u.z))*.99?m|1<<i:m},0);
+            C.forEach(([c,R],j)=>{let g=new THREE.IcosahedronGeometry(1,3);g.deleteAttribute('normal');g.deleteAttribute('uv');g=BGU.mergeVertices(g);
+              const Pp=g.attributes.position,cl=[],inn=[];
+              for(let v=0;v<Pp.count;v++){const x=Pp.getX(v),y=Pp.getY(v),z=Pp.getZ(v);
+                const f=R*(.9+lob(BS[j],x,y,z)+(hs(v,j,k)-.5)*.05);p.set(c.x+x*f,c.y+y*f*(y<0?.72:.92),c.z+z*f);Pp.setXYZ(v,p.x,p.y,p.z);inn.push(ins(p,j));
+                let o=1;for(const[c2,R2]of C)if(c2!==c){const d=p.distanceTo(c2)/R2;o=Math.min(o,.74+.26*Math.min(1,Math.max(0,(d-.95)/.5)))}
+                const h=Math.min(1,Math.max(0,(p.y-y0)/(y1-y0))),s=o*(.78+.22*(y*.5+.5))*(.7+.3*h)*(.94+.06*Math.hypot(p.x,p.z)/.13);cl.push(s,s,s)}
+              const ix=g.index.array,ni=[];for(let t=0;t<ix.length;t+=3)if(!(inn[ix[t]]&inn[ix[t+1]]&inn[ix[t+2]]))ni.push(ix[t],ix[t+1],ix[t+2]);g.setIndex(ni);
+              g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.computeVertexNormals();gs.push(g)});
+            const g=BGU.mergeGeometries(gs,false);
+            const m=mat('#ffffff',{vertexColors:true,flatShading:false,emissive:'#1e1416'});
+            e={parts:[{g,m}],list:[],cl:[]}}
+          FLI.set(key,e);return e},
+        F=T.lay.all.filter(c=>c.fld),ox=x0-cc.i,oz=z0-cc.j,I=F.map(c=>c.i),J=F.map(c=>c.j),
+        /* which way the walk runs, along x (ax) or z, down the middle of the field: each way is scored by how many of its two ends open onto ground a person
+           can walk to at the field's level, just past the field's last walk cell (the cells under the walk: its one row, or both rows either side of a seam):
+           a street or bridge, paving, or lawn with no house, landmark, grove, pond or railway; never the beach, water, a paddy, the island's edge or a step.
+           The way with more such ends wins; on a tie, the field's longer side */
+        ax=(([e1,e0])=>e1!==e0?e1>e0:Math.max(...I)-Math.min(...I)>=Math.max(...J)-Math.min(...J))([1,0].map(x=>{
+          const[U,W]=x?[I,J]:[J,I],m=(Math.min(...W)+Math.max(...W))/2,R=[...new Set([Math.floor(m),Math.ceil(m)])],at=(u,r)=>x?C[u]?.[r]:C[r]?.[u],
+            opn=(n,e)=>!!n&&!n.fld&&n.e===e&&(n.t==='road'||n.t==='bridge'||n.t==='plaza'||n.t==='grass'&&!n.pond&&!n.grv&&!n.rail&&n.o?.k!=='b'&&n.o?.k!=='lm'),
+            S=U.filter(u=>R.every(r=>at(u,r)?.fld));if(!S.length)return 0;const a=Math.min(...S),b=Math.max(...S);
+          return[[a,a-1],[b,b+1]].filter(([u,v])=>R.every(r=>opn(at(v,r),at(u,r).e))).length})),
+        /* s along the walk, t across it, in this cell's own coordinates */
+        pc=ax?(Math.min(...J)+Math.max(...J))/2+oz-z0:(Math.min(...I)+Math.max(...I))/2+ox-x0,[sl,sh,tl,th]=ax?[xl,xh,zl,zh]:[zl,zh,xl,xh],
+        lo=v=>v>-.5?v+RC:-.5,hi=v=>v<.5?v-RC:.5,s0=ax?x0:z0,
+        /* a trunk stays 3 cm off a cell's side, so its foot never meets the face between two cells' ground */
+        cl=(v,l,h)=>Math.min(h<.5?h-RC:.47,Math.max(l>-.5?l+RC:-.47,v)),
+        /* the colour of the tree in row k (0 by the walk) on side sd at place a along it: a smooth noise over the rows, seeded by the town, is 紅 where low,
+           桃 where high and 白 on the band between, so neighbours mostly share a colour; twice over, a tree none of whose neighbours (those of the six round
+           it that stand in the field, has) shares its colour takes their commonest one, so no tree stands alone in a drift of another colour. P is 紅, 桃, 白;
+           紅:白:桃 about 4:2:3 over many towns */
+        rS=(a,k)=>a*SP+(k%2)*SP/2,
+        vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=(x-i)*(x-i)*(3-2*(x-i)),v=(y-j)*(y-j)*(3-2*(y-j)),h=(a,b)=>hs(a,b,T.seed|0);return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v},
+        raw=(sd,k,a)=>{const x=rS(a,k),y=sd*(.26+k*SP),n=vn(x/1.2,y/1.2)*.8+vn(x/.55+17,y/.55+5)*.2;return n<.472?0:n<.586?2:1},
+        FS=new Set(F.map(c=>c.i+','+c.j)),isF=(i,j)=>FS.has(i+','+j),pw=pc+(ax?z0:x0),
+        has=(sd,k,a)=>{if(k<0||k>8)return false;const S=rS(a,k),U=pw+sd*(.26+k*SP),X=ax?S:U,Z=ax?U:S,i=Math.round(X-ox),j=Math.round(Z-oz);if(!isF(i,j))return false;
+          const in1=(v,m,p)=>v>=(m?-.5:RC-.36)&&v<(p?.5:.36-RC);return in1(X-i-ox,isF(i-1,j),isF(i+1,j))&&in1(Z-j-oz,isF(i,j-1),isF(i,j+1))},
+        fix=(f,sd,k,a)=>{const c=f(sd,k,a),m=[0,0,0];let n=0;for(const[dk,da]of[[0,-1],[0,1],[-1,0],[1,0],[-1,k%2?1:-1],[1,k%2?1:-1]]){if(!has(sd,k+dk,a+da))continue;n++;const o=f(sd,k+dk,a+da);if(o===c)return c;m[o]++}
+          return n?m.indexOf(Math.max(...m)):c},
+        col1=(sd,k,a)=>fix(raw,sd,k,a),col=(sd,k,a)=>fix(col1,sd,k,a),
+        tint=i=>new THREE.Color(P[i]).lerp(new THREE.Color('#ffffff'),q()*.05),one=new V(1,1,1),Q=y=>new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),y);
+      /* the walk: a gravel strip 6 mm proud of the lawn, this cell's part of it, with petals fallen from the trees beside it */
+      {const a=Math.max(tl,pc-PW),b=Math.min(th,pc+PW);if(b>a){const w=sh-sl,d=b-a,u=(sl+sh)/2,v=(a+b)/2;ax?box(w,.006,d,x0+u,ty,z0+v,'#d6c9ad',{},0,false):box(d,.006,w,x0+v,ty,z0+u,'#d6c9ad',{},0,false);
+        if(a<=pc-.06&&b>=pc+.06)for(let i=Math.ceil((s0+sl)/SP)-1;i*SP<s0+sh+SP;i++){const s=rS(i,0)+SP/4-s0;if(s-.12<sl||s+.12>sh)continue;
+          E(4).list.push(new THREE.Matrix4().compose(new V(x0+(ax?s:pc),ty+.006,z0+(ax?pc:s)),Q(ax?0:Math.PI/2),one));E(4).cl.push(tint(col(i%2?1:-1,0,i)))}}}
+      for(const sd of [-1,1])for(let k=0;k<9;k++){const t=pc+sd*(.26+k*SP);if(t<lo(tl)||t>=hi(th))continue;
+        for(let a=Math.ceil((s0+sl)/SP)-1;a*SP<s0+sh+SP;a++){const s=rS(a,k)-s0;if(s<lo(sl)||s>=hi(sh))continue;
+          const ss=cl(s+(q()-.5)*.024,sl,sh),tt=cl(t+(q()-.5)*.024,tl,th),m=new THREE.Matrix4().compose(new V(x0+(ax?ss:tt),ty,z0+(ax?tt:ss)),Q(q()*6.28).multiply(new THREE.Quaternion().setFromAxisAngle(new V(1,0,0),(q()-.5)*.06)),(h=>new V(h,.92+q()*.14,h))(.92+q()*.1)),
+            c=tint(col(sd,k,a)),f=Math.floor(q()*3),e=E(f);
+          /* no tree on a flight of steps coming down into the field */
+          if(onSteps(x0+(ax?ss:tt),z0+(ax?tt:ss),.03))continue;
+          e.list.push(m);e.cl.push(c);E(5+f).list.push(m.clone());
+          /* its petals: within its own cell, off the walk and off any steps, else none */
+          const ps=Math.min(.385,Math.max(-.385,ss)),pt=Math.min(.385,Math.max(-.385,tt));
+          if(sd*(pt-pc)>=.185&&!onSteps(x0+(ax?ps:pt),z0+(ax?pt:ps),.11)){E(3).list.push(new THREE.Matrix4().compose(new V(x0+(ax?ps:pt),ty,z0+(ax?pt:ps)),Q(q()*6.28),one));E(3).cl.push(c)}}}}
     function fieldRows(x0,ty,z0,fk,sd,cc){/* the field runs on into a neighbouring field plot, but stops short of a pavement, kerb, road or anything else beside it */const FE=(a,b)=>{const n=C[cc.i+a]?.[cc.j+b];return n&&n.fld?.5:.36},xl=-FE(-1,0),xh=FE(1,0),zl=-FE(0,-1),zh=FE(0,1);const P=FLC[fk]||['#ff8fb1'],q=rng(sd*5+1),np=/^(sun|cosmos|nano|daisy)$/.test(fk)?8:fk==='white'?6:5;
+      if(fk==='momo'){momoField(x0,ty,z0,xl,xh,zl,zh,q,cc,P);return}
       /* summer and autumn: four times the blossoms (480 a full cell) on a jittered grid, so no holes; a third sit low on short stems (see denseMat) */
       if(T.season==='夏'||T.season==='秋'){const A=fieldBloom(P[0],np,1),B=fieldBloom(P[1]||P[0],np,1),sp=1/Math.sqrt(480);
         for(let u=xl+sp/2;u<xh;u+=sp)for(let v=zl+sp/2;v<zh;v+=sp){const x=x0+u+(q()-.5)*sp*.95,z=z0+v+(q()-.5)*sp*.95,h=q()<1/3?.03+q()*.015:.06+q()*.06,e=q()<.72?A:B,tl=q()*.45,az=q()*Math.PI*2,s=.8+q()*.4,
@@ -3545,14 +3681,11 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         const sandA=(x0,x1,z0,z1)=>B(x1-x0,.01,z1-z0,PC.sand,(x0+x1)/2,GS-.01,(z0+z1)/2,{},false);/* its foot inside the lawn, 3 mm above the lawn's foot (which is 3 mm above the kerb's top): no face on another */
         sandA(-.8,-.1,-.8,-.1);sandA(.08,.8,-.8,-.1);sandA(.27,.8,.36,.8);
         /* the hedge: square clipped blocks in two greens, a gap at the front for the way in */
-        {const bl=[],blk=(x,y,z,w,h,d,t)=>bl.push([x,y,z,w,h,d,t]);
-          /* a raised white ledge under the hedge (four strips, the front one split at the gap), out to the park's edge and level with the paving */
+        {/* a raised white ledge under the hedge (four strips, the front one split at the gap), out to the park's edge and level with the paving */
           const ledge=(x0,x1,z0,z1)=>B(x1-x0,GP-.03,z1-z0,PC.kerb,(x0+x1)/2,.03,(z0+z1)/2,{},false);
           ledge(-.97,.97,-.97,-.79);ledge(-.97,-.79,-.79,.79);ledge(.79,.97,-.79,.79);ledge(-.97,-.45,.79,.97);ledge(.09,.97,.79,.97);
-          const HP=.09,HW=.088,HT=.068,y0=GP,col=(x,z,i,ax)=>{for(let tier=0;tier<2;tier++)blk(x,y0+tier*HT,z,ax?HW:.1,HT-.002,ax?.1:HW,(i+tier*2)%3)};
-          for(let i=0;i<20;i++){const u=-.855+i*HP;col(u,-.86,i,1);if(u<-.45||u>.09)col(u,.86,i+1,1)}
-          for(let j=0;j<18;j++){const u=-.765+j*HP;col(-.86,u,j,0);col(.86,u,j+2,0)}
-          if(winter)g.add(hedgeB(bl));else{const tones=[[],[],[]];bl.forEach(([x,y,z,w,h,d,t])=>tones[t].push(new THREE.BoxGeometry(w,h,d).translate(x,y+h/2,z)));[PC.hedge,PC.hedge2,PC.hedge3].forEach((c,t)=>add(BGU.mergeGeometries(tones[t]),c,0,0,0))}}
+          /* the hedge: one continuous clipped U (hedgeR), open at the front for the way in */
+          g.add(hedgeR([{p:[[-.451,.86],[-.86,.86],[-.86,-.86],[.86,-.86],[.86,.86],[.091,.86]],y:GP,w:.1,h:.134}],winter?null:[PC.hedge,PC.hedge2,PC.hedge3]))}
         /* the name board beside the gap, on two wooden posts on the kerb */
         {const bx=-.6,bz=.94;[-1,1].forEach(e=>B(.024,.24-GP,.024,PC.signP,bx+e*.135,GP,bz,{},false));B(.246,.12,.012,PC.signB,bx,.075,bz,{},false);sign((T.A.first||'みどり')+'公園',PC.signB,'#3a7d44',.23,.105,bx,.135,bz+.0105)}
         /* the slide */
@@ -3575,9 +3708,9 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
             const seat=new THREE.Mesh(new THREE.BoxGeometry(.14,.02,.065),mat(c));seat.position.y=-.38;seat.castShadow=true;sw.add(seat);anim.push(t=>{sw.rotation.x=Math.sin(t*.0022+q*1.9)*(q?.35:.12)})})}
         /* flower boxes: a white box, green clipped bushes in rows, a blossom on each */
         const fb=[],fbox=(x,z,nx,nz)=>{const w=nx*.058+.03,d=nz*.058+.03;B(w,.04,d,PC.box,x,GL-.004,z);B(w-.024,.006,d-.024,winter?'#eef2f5':'#7a5a3e',x,GL+.036,z,{},false);let q=0;
-          for(let i=0;i<nx;i++)for(let j=0;j<nz;j++,q++){const px=x-(nx-1)*.029+i*.058,pz=z-(nz-1)*.029+j*.058;if(winter)fb.push([px,GL+.039,pz,.05,.037,.05,q]);else B(.05,.04,.05,PC.bush,px,GL+.036,pz,{},false);
-            if(!winter)add(new THREE.IcosahedronGeometry(.02,0),[PC.fl1,PC.fl2,PC.fl3][(q+i)%3],px,GL+.076+.015,pz,{flatShading:true},false)}};
-        fbox(-.685,.12,3,2);fbox(.155,.52,3,2);fbox(.62,.28,3,2);if(winter)g.add(hedgeB(fb));
+          {const ex=(nx-1)*.029+.025,ez=(nz-1)*.029+.025;fb.push(ex>=ez?{p:[[x-ex,z],[x+ex,z]],y:GL+.039,w:2*ez,h:.037}:{p:[[x,z-ez],[x,z+ez]],y:GL+.039,w:2*ex,h:.037})};
+          if(!winter)for(let i=0;i<nx;i++)for(let j=0;j<nz;j++,q++){const px=x-(nx-1)*.029+i*.058,pz=z-(nz-1)*.029+j*.058;add(new THREE.IcosahedronGeometry(.02,0),[PC.fl1,PC.fl2,PC.fl3][(q+i)%3],px,GL+.076+.015,pz,{flatShading:true},false)}};
+        fbox(-.685,.12,3,2);fbox(.155,.52,3,2);fbox(.62,.28,3,2);g.add(hedgeR(fb,winter?null:[PC.bush]));
         /* globe lamps */
         const glamp=(x,z,y0=GL)=>{B(.06,.045,.06,PC.lampC,x,y0-.004,z);add(new THREE.CylinderGeometry(.012,.015,.335,12),PC.lampC,x,y0+.04+.1675,z,{flatShading:false});/* a round post, its top (.375) 19 mm inside the globe */const b=add(new THREE.IcosahedronGeometry(.046,2),lit?winLit:'#fafafa',x,y0+.36+.042,z,lit?Object.assign({flatShading:true},emis):{flatShading:true,emissive:'#ffffff',emissiveIntensity:.4},false);if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(x,y0+.4,z);sp.scale.setScalar(.5);g.add(sp)}};
         glamp(-.7,-.06);glamp(-.02,.24,GP);glamp(.74,.14);
@@ -3699,7 +3832,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         [[-.6,.7],[-.32,.86],[.56,.8],[.9,.2]].forEach(([x,z])=>flag(x,z));
         const planter=(px,pz,w)=>{B(w,.04,.075,'#e3e1de',px,Y0,pz);B(w-.016,.022,.06,winter?'#eef2f5':SC.plg,px,Y0+.04,pz,{},false);if(!winter)for(let q=0;q<Math.round(w/.035);q++)add(new THREE.IcosahedronGeometry(.011,0),['#f48fb1','#ffffff','#f7a8c4'][q%3],px-w/2+.02+q*.035,Y0+.07,pz+(q%2?.012:-.012),{flatShading:true},false)};
         planter(-.27,.7,.15);planter(.28,.78,.15);planter(.62,.6,.15);
-        const hedge=(px,pz,w,d)=>{B(w,.016,d,'#e3e1de',px,Y0,pz,{},false);if(winter)g.add(hedgeB([[px,Y0+.016,pz,w-.012,.05,d-.012,0]]));else B(w-.012,.05,d-.012,SC.hedge,px,Y0+.016,pz)};
+        const hedge=(px,pz,w,d)=>{B(w,.016,d,'#e3e1de',px,Y0,pz,{},false);g.add(hedgeR([w>=d?{p:[[px-w/2+.006,pz],[px+w/2-.006,pz]],y:Y0+.016,w:d-.012,h:.05}:{p:[[px,pz-d/2+.006],[px,pz+d/2-.006]],y:Y0+.016,w:w-.012,h:.05}],winter?null:[SC.hedge]))};
         hedge(-.78,.92,.3,.07);B(.2,.035,.05,'#c3c8cf',-.42,Y0,.95);hedge(-.26,.95,.1,.07);hedge(.27,.95,.1,.07)/* clear of the way out (|x|<.2) */;hedge(.93,.6,.07,.3);
         [[.64,.93],[.62,.68]].forEach(([px,pz])=>{/* off the line from the doors to the street */benchG(g).add(B(.12,.012,.04,SC.bench,px,Y0+.03,pz,{},false),...[-1,1].map(s=>B(.012,.03,.032,'#7a6a58',px+s*.045,Y0,pz,{},false)))});
         const ltree=(px,pz,h)=>{if(winter){const tm=WT.grp(null,Math.abs(Math.round(px*97+pz*31)),h*1.04,.29,'small');tm.position.set(px,Y0,pz);g.add(tm);return}CY(.018,.024,h*.42,6,SC.trunk,px,Y0,pz);const cr=add(new THREE.IcosahedronGeometry(h*.3,1),T.season==='秋'?'#e3a04a':SC.tree,px,Y0+h*.42+h*.3,pz,{flatShading:true});cr.scale.y=1.08};
@@ -4323,43 +4456,79 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         [[-.95,-1.33,.5,0],[.95,-1.33,.5,0],[-1.33,-.8,.5,1],[1.33,-.8,.5,1],[-1.33,.65,.4,1],[1.33,.65,.4,1],[-.85,1.32,.34,0],[1.05,1.32,.4,0]].forEach(([x,z,Lh,r])=>{const hm=hedgeM(Lh,.09,.08);if(hm){hm.position.set(x,.03,z);hm.rotation.y=r*Math.PI/2;g.add(hm)}});
         tree(-1.25,1.2,.38);tree(1.28,1.2,.36);
         [[-.1,.75,'#ff922b',.9],[.12,.6,'#4dabf7',.7],[-.18,.25,'#e86f9a',.9],[.16,-.5,'#69db7c',.9],[-.55,-.06,'#9775fa',.9],[.6,-.1,'#ffd43b',.7]].forEach(([x,z,c,s])=>person(x,z,c,s));}
-      else if(k==='temple'){/* temple (after a reference sheet): a raised precinct paved in pale stone, entered up a few steps through a strong roofed gate with vermilion pillars and a black name plaque, between short white walls with tiled caps; a main hall on a stone podium with a central flight, vermilion posts, white walls and wooden doors, under a great roof with deep eaves and swept-up corners, gold ornaments at the ridge ends; a five-storey pagoda whose five roofs share one shape, stepping in as it rises, under a gold finial; a bell pavilion; stone lanterns flanking the hall's steps; a pruned pine with rocks, cherry trees and low clipped hedges. Faces are kept apart so nothing flickers */
-        const wd='#c8402a',wd2='#6b3f26',tile=winter?'#e9edf1':'#474c57',stone='#d3cec4',stone2='#bdb7ab',gold='#e0b43a',wall='#f5f1e8',TOP=.08;
-        B(1.92,.03,1.92,grass,0,0,0,{},false);
-        /* the precinct: a stone platform with a dressed edge, its paving drawn on one plane (pale slabs, a lighter walk from the gate to the hall) */
-        B(1.8,.05,1.8,stone2,0,.03,0);
+      else if(k==='temple'){/* temple (after a reference sheet): a precinct paved in pale stone, level with the ground round it, entered through a strong roofed gate with vermilion pillars and a black name plaque, between short white walls with tiled caps; a main hall on a stone podium with a central flight, vermilion posts, white walls and wooden doors, under a great roof with deep eaves and swept-up corners, gold ornaments at the ridge ends; a five-storey pagoda whose five roofs share one shape, stepping in as it rises, under a gold finial; a bell pavilion; stone lanterns flanking the hall's steps; a pruned pine with rocks, cherry trees and low clipped hedges. Faces are kept apart so nothing flickers */
+        const wd='#c8402a',wd2='#6b3f26',tile=winter?'#e9edf1':'#474c57',stone='#d3cec4',stone2='#bdb7ab',gold='#e0b43a',wall='#f5f1e8',TOP=.03;
+        /* the precinct, level with the ground round it: a lawn border in the ground's own colour (lawnSlab, as the castle's) round the paving, which is drawn on one plane
+           at the ground's height, filling the border's opening exactly (pale slabs, a lighter walk from the gate to the hall) */
+        {/* per plot cell along each side: where a river runs past, the border stops 2 cm short, against the inner face of the bank's coping stone, which reaches that far into the plot */
+          const P=.88,cf=Math.round(Math.cos(face)),sf=Math.round(Math.sin(face)),rv=(u,v)=>{const q=C[Math.floor(x+u*cf+v*sf+N/2)]?.[Math.floor(z-u*sf+v*cf+N/2)];return !!q&&q.t==='river'},lm=(u,v)=>rv(u,v)?.98:1;
+          [-1,1].forEach(s=>{[-1,1].forEach(h=>{const a=h<0?-lm(-1.02,s*.5):0,b=h<0?0:lm(1.02,s*.5),e=lm(h*.5,s*1.02);lawnSlab(x,y,z,face,a,b,s<0?-e:P,s<0?-P:e,TOP);
+            const f=lm(s*1.02,h*.5);lawnSlab(x,y,z,face,s<0?-f:P,s<0?-P:f,h<0?-P:0,h<0?0:P,TOP)})})}
         {const c=document.createElement('canvas');c.width=512;c.height=512;const t=c.getContext('2d');t.fillStyle='#e6e2d9';t.fillRect(0,0,512,512);t.fillStyle='#efece5';t.fillRect(212,150,88,362);t.strokeStyle='#cfc9bd';t.lineWidth=2;for(let q=0;q<=24;q++){t.beginPath();t.moveTo(0,q*21.3);t.lineTo(512,q*21.3);t.stroke()}for(let r=0;r<24;r++)for(let q=0;q<=12;q++){const x=q*42.6+(r%2)*21.3;t.beginPath();t.moveTo(x,r*21.3);t.lineTo(x,(r+1)*21.3);t.stroke()}
-          const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.76,1.76).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:tx,roughness:.95}));pl.position.set(0,TOP+.006,0);pl.receiveShadow=true;g.add(pl)}
-        /* steps up to the precinct at the front */B(.6,.025,.034,stone,0,.03,.94);B(.6,.05,.034,stone,0,.03,.917-.0);
-        /* a Japanese roof: four surfaces from the eaves up to a ridge (a point when rl is 0), each surface concave, its eave line sagging a little and its corners swept up */
-        const jroof=(w,d,h,rl,lift,col,px,py,pz,ry=0)=>{const NU=14,NV=7,P=[],v3=(x,y,z)=>new THREE.Vector3(x,y,z),E=[[v3(-w/2,0,d/2),v3(w/2,0,d/2),v3(-rl/2,h,0),v3(rl/2,h,0)],[v3(w/2,0,-d/2),v3(-w/2,0,-d/2),v3(rl/2,h,0),v3(-rl/2,h,0)],[v3(-w/2,0,-d/2),v3(-w/2,0,d/2),v3(-rl/2,h,0),v3(-rl/2,h,0)],[v3(w/2,0,d/2),v3(w/2,0,-d/2),v3(rl/2,h,0),v3(rl/2,h,0)]];
+          const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.76,1.76).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:tx,roughness:.95}));pl.position.set(0,TOP,0);pl.receiveShadow=true;g.add(pl)}
+        /* a Japanese roof: four surfaces from the eaves up to a ridge (a point when rl is 0), each surface concave, its eave line sagging a little and its corners swept up.
+           sk=[j,colour,y,X,Z]: a closing board (面戸) from the roof's j-th row of vertices (a ring round all four surfaces) down to y, straight down or to a rectangle of half-sizes X,Z, so the roof meets what carries it with no gap */
+        const jroof=(w,d,h,rl,lift,col,px,py,pz,ry=0,sk)=>{const NU=14,NV=7,P=[],S=[],v3=(x,y,z)=>new THREE.Vector3(x,y,z),E=[[v3(-w/2,0,d/2),v3(w/2,0,d/2),v3(-rl/2,h,0),v3(rl/2,h,0)],[v3(w/2,0,-d/2),v3(-w/2,0,-d/2),v3(rl/2,h,0),v3(-rl/2,h,0)],[v3(-w/2,0,-d/2),v3(-w/2,0,d/2),v3(-rl/2,h,0),v3(-rl/2,h,0)],[v3(w/2,0,d/2),v3(w/2,0,-d/2),v3(rl/2,h,0),v3(rl/2,h,0)]];
           E.forEach(([a,b,c,dd])=>{const pt=(u,v)=>{const e=a.clone().lerp(b,u),r=c.clone().lerp(dd,u),p=e.lerp(r,v),t=Math.abs(2*u-1);p.y=h*Math.pow(v,1.7)+lift*Math.pow(t,3)*Math.pow(1-v,2)-lift*.25*(1-t*t)*(1-v);return p};
-            for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const p00=pt(i/NU,j/NV),p10=pt((i+1)/NU,j/NV),p01=pt(i/NU,(j+1)/NV),p11=pt((i+1)/NU,(j+1)/NV);P.push(p00,p10,p11,p00,p11,p01)}});
+            for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const p00=pt(i/NU,j/NV),p10=pt((i+1)/NU,j/NV),p01=pt(i/NU,(j+1)/NV),p11=pt((i+1)/NU,(j+1)/NV);P.push(p00,p10,p11,p00,p11,p01)}
+            if(sk){const [j,,yb,X,Z]=sk,v=j/NV,xr=w/2*(1-v)+rl/2*v,zr=d/2*(1-v),lo=q=>v3(X?q.x*X/xr:q.x,yb,Z?q.z*Z/zr:q.z);for(let i=0;i<NU;i++){const a0=pt(i/NU,v),a1=pt((i+1)/NU,v);S.push(a0,lo(a0),lo(a1),a0,lo(a1),a1)}}});
           const ge=new THREE.BufferGeometry().setFromPoints(P);ge.computeVertexNormals();const m=add(ge,col,px,py,pz,{side:THREE.DoubleSide});m.rotation.y=ry;
+          if(sk){const gs=new THREE.BufferGeometry().setFromPoints(S);gs.computeVertexNormals();add(gs,sk[1],px,py,pz,{side:THREE.DoubleSide}).rotation.y=ry}
           /* a thin fascia under the eaves so the roof has an edge, and the ridge beam */if(rl>0){const rb=add(new THREE.BoxGeometry(rl+.04,.03,.035),shade(col,.15),px,py+h+.01,pz);rb.rotation.y=ry}return m};
 
-        const T6=TOP+.006;
+        const T6=TOP;/* the paving's height */
         /* ---- the gate: four vermilion pillars, tie beams, a big roof, the name plaque; short white walls either side ---- */
-        {const gz=.66;B(.6,.02,.3,stone,0,T6,gz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>CY(.026,.028,.36,10,wd,a*.21,T6+.02,gz+b*.09,{flatShading:false}));[-1,1].forEach(b=>B(.5,.035,.03,wd,0,T6+.34,gz+b*.09));B(.5,.03,.21,wd2,0,T6+.375,gz);
-          jroof(.58,.38,.13,.26,.045,tile,0,T6+.405,gz);/* the name plaque hangs on the front beam's centre, narrower than the gap between the pillars and in front of their faces, on two short brackets */B(.15,.07,.012,'#1f1a17',0,T6+.262,gz+.126);[-1,1].forEach(e=>B(.012,.012,.026,'#1f1a17',e*.05,T6+.328,gz+.113,{},false));sign((T.A.first&&T.A.first!=='寺'?T.A.first:'大')+'寺','#1f1a17',gold,.13,.055,0,T6+.297,gz+.1325);
-          [-1,1].forEach(s=>{B(.36,.19,.05,wall,s*.48,T6,gz);B(.36,.012,.052,stone2,s*.48,T6,gz);B(.4,.03,.1,tile,s*.48,T6+.19,gz);B(.4,.02,.05,shade(tile,.15),s*.48,T6+.22,gz)})}
+        {const gz=.66;B(.6,.008,.3,stone,0,T6,gz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>CY(.026,.028,.372,10,wd,a*.21,T6+.008,gz+b*.09,{flatShading:false}));[-1,1].forEach(b=>B(.5,.035,.03,wd,0,T6+.34,gz+b*.09));B(.5,.03,.21,wd2,0,T6+.375,gz);
+          jroof(.58,.38,.13,.26,.045,tile,0,T6+.405,gz,0,[4,'#3e2a20',-.01]);/* the name plaque hangs on the front beam's centre, narrower than the gap between the pillars and in front of their faces, on two short brackets */B(.15,.07,.012,'#1f1a17',0,T6+.262,gz+.126);[-1,1].forEach(e=>B(.012,.012,.026,'#1f1a17',e*.05,T6+.328,gz+.113,{},false));sign((T.A.first&&T.A.first!=='寺'?T.A.first:'大')+'寺','#1f1a17',gold,.13,.055,0,T6+.297,gz+.1325);
+          [-1,1].forEach(s=>{/* the footing stone stands 4 mm proud of the wall's outer end and faces (its inner end 4 mm short of the gate's stone), so no faces coincide */B(.36,.19,.05,wall,s*.48,T6,gz);B(.36,.012,.058,stone2,s*.484,T6,gz);B(.4,.03,.1,tile,s*.48,T6+.19,gz);B(.4,.02,.05,shade(tile,.15),s*.48,T6+.22,gz)})}
         /* ---- the main hall ---- */
         {const hz=-.44,W=.8,D=.44,PZ=hz+D/2;B(1.02,.1,.64,stone,0,T6,hz);B(1.04,.012,.66,stone2,0,T6+.1,hz);
           /* a central flight down the podium's front */for(let q=0;q<4;q++)B(.32,.1-q*.025,.035,stone,0,T6,hz+.32+.0175+q*.035);
           const by=T6+.112;B(W,.27,D,wall,0,by,hz);
           for(let q=0;q<=6;q++){const x=-W/2+q*W/6;if(q!==3)CY(.018,.018,.3,10,wd,x,by,PZ+.014,{flatShading:false});CY(.018,.018,.3,10,wd,x,by,hz-D/2-.014,{flatShading:false})}[-1,1].forEach(s=>CY(.018,.018,.3,10,wd,s*(W/2+.014),by,hz,{flatShading:false}));
-          /* wooden doors in the middle bays, lattice panels either side, a rail low across the front */B(W/3-.02,.2,.01,'#7a4a2e',0,by,PZ+.006,{},false);B(.004,.2,.014,'#5a321e',0,by,PZ+.008,{},false);
+          /* wooden doors in the middle bay, lattice panels either side */B(W/3-.02,.2,.01,'#7a4a2e',0,by,PZ+.006,{},false);B(.004,.2,.014,'#5a321e',0,by,PZ+.008,{},false);
           [-1,1].forEach(s=>{B(W/3-.04,.16,.008,'#9a6a44',s*W/3,by+.03,PZ+.005,{},false);for(let r=0;r<4;r++)B(W/3-.05,.005,.012,'#6b3f26',s*W/3,by+.05+r*.035,PZ+.008,{},false)});
-          B(W+.06,.012,.012,wd2,0,by+.06,PZ+.03);
-          B(W+.05,.05,D+.05,'#7a4a2e',0,by+.27,hz);for(let q=0;q<12;q++)B(.03,.03,D+.08,'#5a321e',-W/2+q*W/11,by+.29,hz);
-          jroof(W+.28,D+.3,.33,.42,.075,tile,0,by+.32,hz);[-1,1].forEach(s=>B(.04,.05,.04,gold,s*.23,by+.32+.34,hz));
+          /* the beam (桁), the rafters standing proud of its top so no faces coincide, and the roof closed down into the beam by a dark wooden board (面戸板) */
+          B(W+.05,.05,D+.05,'#7a4a2e',0,by+.27,hz);for(let q=0;q<12;q++)B(.03,.036,D+.08,'#5a321e',-W/2+q*W/11,by+.29,hz);
+          jroof(W+.28,D+.3,.33,.42,.075,tile,0,by+.32,hz,0,[3,'#3e2a20',-.015]);[-1,1].forEach(s=>B(.04,.05,.04,gold,s*.23,by+.32+.34,hz));
           B(.22,.07,.014,'#1f1a17',0,by+.2,PZ+.02);sign('本堂','#1f1a17',gold,.18,.055,0,by+.235,PZ+.0285);
-          /* stone lanterns flanking the flight */[-1,1].forEach(s=>{const px=s*.28,pz=hz+.42;B(.07,.025,.07,stone,px,T6,pz);CY(.016,.016,.11,8,stone,px,T6+.025,pz);B(.065,.03,.065,stone,px,T6+.135,pz);B(.05,.05,.05,lit?winLit:'#e9e3d6',px,T6+.165,pz,lit?lampE:{});jroof(.12,.12,.04,0,.015,stone2,px,T6+.215,pz);add(SPH(.012,8,6),stone,px,T6+.26,pz);
+          /* stone lanterns flanking the flight */[-1,1].forEach(s=>{const px=s*.28,pz=hz+.42;B(.07,.025,.07,stone,px,T6,pz);CY(.016,.016,.11,8,stone,px,T6+.025,pz);B(.065,.03,.065,stone,px,T6+.135,pz);B(.05,.05,.05,lit?winLit:'#e9e3d6',px,T6+.165,pz,lit?lampE:{});jroof(.12,.12,.04,0,.015,stone2,px,T6+.215,pz,0,[5,stone2,-.005]);add(SPH(.012,8,6),stone,px,T6+.26,pz);
             if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(px,T6+.19,pz);sp.scale.setScalar(.3);g.add(sp)}})}
         /* ---- the five-storey pagoda: five roofs of one shape, stepping in as it rises ---- */
         {/* set out beyond the main hall's eaves, so its storeys stand clear of that roof */const px=-.66,pz=-.38,st=[];B(.42,.06,.42,stone,px,T6,pz);let y=T6+.06;
-          for(let t=0;t<5;t++){const w=.2-t*.017,h=.1;B(w,h,w,wd,px,y,pz);for(let s=0;s<4;s++){const a=s*Math.PI/2;/* a pagoda has no lights inside: its panels are dark wood */add(new THREE.BoxGeometry(w*.5,h*.5,.006),'#7a4a2e',px+Math.sin(a)*(w/2+.004),y+h*.5,pz+Math.cos(a)*(w/2+.004),{},false).rotation.y=a}
-            y+=h;st.push([w,y]);B(w+.04,.02,w+.04,'#5a321e',px,y,pz);jroof(w+.2,w+.2,.065,0,.04,tile,px,y+.012,pz);y+=.068}
+          /* [pagoda] one connected tower (after the vermilion five-storey pagodas of 浅草寺 and 日光東照宮: vermilion pillars, beams, brackets and railings, white plaster walls, dark doors): each storey's walls between pillars, a head beam, a bracket layer (組物) and rafters (垂木) under its roof, so the roof grows out of the wall;
+             each upper storey stands on a floor (縁) laid on the roof below, with a railing (高欄) round it; the storeys narrow evenly (逓減). PG: colours and sizes */
+          const PG={w0:.2,w4:.13,h:[.108,.094,.09,.086,.08],wall:'#f5f1e8',pil:wd,beam:wd,br1:wd,br2:'#efe6cf',b2:.09,raft:'#8f3326',floor:'#6b3f26',rail:wd,door:'#5a321e',dline:'#3e2a20',win:'#3a2a20',slat:wd,rs:.022,rr:.003},RH=.065,RL=.04,PM=new Map(),pb=(geo,c)=>{if(!PM.has(c))PM.set(c,[]);PM.get(c).push(geo)},bx=(w,h,d,c,x,y0,z,ry=0)=>pb(new THREE.BoxGeometry(w,h,d).rotateY(ry).translate(x,y0+h/2,z),c),
+            /* the roof's height over its base at distance r from the axis, R its half-width: mid-side (rfM), over the hip (rfC), and anywhere on a side at u along it (rfU) -- jroof's own surface */
+            rfU=(r,u,R)=>{const v=Math.max(0,1-r/R),t=Math.min(1,Math.abs(u)/Math.max(1e-6,(1-v)*R));return RH*Math.pow(v,1.7)+RL*Math.pow(t,3)*Math.pow(1-v,2)-RL*.25*(1-t*t)*(1-v)},
+            rfM=(r,R)=>rfU(r,0,R),rfC=(r,R)=>rfU(r,r,R),
+            /* a straight member under the roof from r0 to r1 at u (or along the hip), kept 3 mm under its concave surface all the way; a hip member is checked at its side edges too, where the swept-up corner falls away (up to 1 cm lower than on the hip line) */
+            under=(r0,r1,uf,R,c,rad,hip)=>{const f=r=>hip?Math.min(rfC(r,R),rfU(r+.0055,r-.0055,R)):rfU(r,uf(r),R),y0=f(r0),y1=f(r1);let dn=.003+rad;for(let k=1;k<8;k++){const r=r0+(r1-r0)*k/8,yl=y0+(y1-y0)*k/8;dn=Math.max(dn,yl-f(r)+.003+rad)}return [y0-dn,y1-dn]};
+          let rbP=0,RP=0;
+          for(let t=0;t<5;t++){const w=PG.w0-(PG.w0-PG.w4)*t/4,hb=PG.h[t],R=(w+.2)/2;let yb=y;
+            if(t){/* the floor (縁) on the roof below, half-size e, its underside just inside that roof's surface, its top clear of it; a railing (高欄) round it: rails along x a little higher than along z, so no faces meet */
+              const e=w/2+.03;let top=rfM(w/2,RP)+.008;for(let k=0;k<=6;k++)top=Math.max(top,rfC(w/2-.01+(e-w/2+.01)*k/6,RP)+.005);
+              const sb=rbP+rfM(e,RP)-.003;yb=rbP+top;bx(2*e,yb-sb,2*e,PG.floor,px,sb,pz);
+              const ri=e-.008;[-1,1].forEach(s=>{bx(2*e-.004,.005,.005,PG.rail,px,yb+.021,pz+s*ri);bx(2*e-.004,.004,.004,PG.rail,px,yb+.008,pz+s*ri);
+                bx(.005,.005,2*ri,PG.rail,px+s*ri,yb+.016,pz);bx(.004,.004,2*ri,PG.rail,px+s*ri,yb+.002,pz);
+                [-e/2,0,e/2].forEach(u=>{bx(.01,.033,.01,PG.rail,px+u,yb-.003,pz+s*ri);bx(.01,.033,.01,PG.rail,px+s*ri,yb-.003,pz+u)})})}
+            /* the walls, pillars at the corners and either side of the middle bay (into the floor and the head beam), a framed door in the middle bay and lattice windows (連子窓) in the side bays */
+            B(w,hb,w,PG.wall,px,yb,pz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>bx(.016,hb+.006,.016,PG.pil,px+a*w/2,yb-.003,pz+b*w/2));
+            const dh=hb*.72;for(let s=0;s<4;s++){const a=s*Math.PI/2,sn=Math.sin(a),cs=Math.cos(a),P=(o,u)=>[px+sn*o+cs*u,pz+cs*o-sn*u];
+              [-1,1].forEach(q=>{const [x,z]=P(w/2+.003,q*w/6);bx(.012,hb+.006,.012,PG.pil,x,yb-.003,z,a)});
+              /* door, its centre joint, its lintel; windows and their slats: each 3 mm proud of the one behind and 3 mm short of its top and bottom, so no faces meet */
+              {const [x,z]=P(w/2+.003,0);bx(w/3-.012,dh,.006,PG.door,x,yb,z,a)}{const [x,z]=P(w/2+.006,0);bx(.005,dh-.006,.006,PG.dline,x,yb+.003,z,a)}{const [x,z]=P(w/2+.004,0);bx(w/3-.014,.01,.008,PG.pil,x,yb+dh,z,a)}
+              [-1,1].forEach(q=>{const [x,z]=P(w/2+.003,q*w/3);bx(w/3-.022,hb*.4,.006,PG.win,x,yb+hb*.3,z,a);[-1,0,1].forEach(k=>{const [x2,z2]=P(w/2+.006,q*w/3+k*(w/3-.022)/4);bx(.004,hb*.4-.006,.006,PG.slat,x2,yb+hb*.3+.003,z2,a)})})}
+            /* the head beam, two stepped bracket courses (組物) and the rafters (垂木) out to the eaves; hip rafters (隅木) under the swept-up corners; the roof starts right at the upper course's edge */
+            const yh=yb+hb;bx(w+.026,.014,w+.026,PG.beam,px,yh-.002,pz);bx(w+.06,.014,w+.06,PG.br1,px,yh+.012,pz);bx(w+PG.b2,.016,w+PG.b2,PG.br2,px,yh+.026,pz);
+            /* the roof's base set so its surface passes 1 mm over the upper course's outer top edge (no gap, nothing through) */const re=w/2+PG.b2/2,rb=yh+.042-rfM(re,R)+.001,r0=re-.006,r1=R-.02,sp=PG.rs;
+            for(let s=0;s<4;s++){const a=s*Math.PI/2,sn=Math.sin(a),cs=Math.cos(a);for(let u=-(r1-.012);u<=r1-.012+1e-6;u+=sp){const ra=Math.max(r0,Math.abs(u)+.008);if(ra>r1-.01)continue;
+              const [ya,yb2]=under(ra,r1,()=>u,R,PG.raft,PG.rr);const A=new THREE.Vector3(px+sn*ra+cs*u,rb+ya,pz+cs*ra-sn*u),Bv=new THREE.Vector3(px+sn*r1+cs*u,rb+yb2,pz+cs*r1-sn*u),
+                g2=new THREE.BoxGeometry(PG.rr*2,PG.rr*2,A.distanceTo(Bv)).lookAt(Bv.clone().sub(A));g2.translate((A.x+Bv.x)/2,(A.y+Bv.y)/2,(A.z+Bv.z)/2);pb(g2,PG.raft)}}
+            [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const h0=r0-.01,h1=R-.006,[ya,yb2]=under(h0,h1,null,R,PG.raft,.007,1),A=new THREE.Vector3(px+a*h0,rb+ya,pz+b*h0),Bv=new THREE.Vector3(px+a*h1,rb+yb2,pz+b*h1),
+              g2=new THREE.BoxGeometry(.014,.014,A.distanceTo(Bv)).lookAt(Bv.clone().sub(A));g2.translate((A.x+Bv.x)/2,(A.y+Bv.y)/2,(A.z+Bv.z)/2);pb(g2,PG.raft)});
+            jroof(w+.2,w+.2,RH,0,RL,tile,px,rb,pz);st.push([w,yb,rb]);rbP=rb;RP=R;y=rb+.056}
+          PM.forEach((l,c)=>add(BGU.mergeGeometries(l,false),c,0,0,0));
           CY(.009,.009,.32,6,gold,px,y,pz);for(let r=0;r<7;r++)add(new THREE.TorusGeometry(.02,.004,5,12).rotateX(Math.PI/2),gold,px,y+.07+r*.028,pz);add(SPH(.015,10,8),gold,px,y+.33,pz);
           /* the light-up (ライトアップ): two ground floodlights on the paving well out in front of the pagoda (a long throw, so one beam takes in the whole tower evenly), clear of the main hall's podium, the lanterns and the pine;
              each a low fixture on a base, its head on two short yokes tilted up along the beam */
@@ -4377,23 +4546,23 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           add(BGU.mergeGeometries(lens,false),mat(lit?'#fff1d6':'#d8d4cc',{emissive:'#ffd59a',emissiveIntensity:lit?1.4:0,roughness:.4}),0,0,0);
           /* the core: an unseen stack of boxes just inside the storeys' walls (through the gaps between them), and a screen as wide as each storey's roof just behind its back wall standing in for the roofs, which stop the light slipping past the tower's sides.
              It writes neither colour nor depth, so only the floodlights' shadow maps see it (the sun casts no shadows at night) */
-          if(lit&&night){const O=[];st.forEach(([w,yt],k)=>{const hh=k<st.length-1?.168:.1,yc=yt-.1+hh/2,w2=Math.min(w,(st[k+1]||[w])[0])-.024;O.push(new THREE.BoxGeometry(w2,hh,w2).translate(px,yc,pz),new THREE.BoxGeometry(w+.2,hh,.008).translate(px,yc,pz-w/2-.025))});
+          if(lit&&night){const O=[];st.forEach(([w,yb,rb],k)=>{const yt=k<st.length-1?st[k+1][1]:rb+.065,hh=yt-yb,yc=yb+hh/2,w2=Math.min(w,(st[k+1]||[w])[0])-.024;O.push(new THREE.BoxGeometry(w2,hh,w2).translate(px,yc,pz),new THREE.BoxGeometry(w+.2,hh,.008).translate(px,yc,pz-w/2-.025))});
             const oc=new THREE.Mesh(BGU.mergeGeometries(O,false),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));oc.castShadow=true;oc.userData.pgCore=1;g.add(oc)}}
         /* ---- the bell pavilion ---- */
-        {const bx=.6,bz=.12;B(.32,.06,.32,stone,bx,T6,bz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>CY(.016,.018,.3,8,wd,bx+a*.12,T6+.06,bz+b*.12,{flatShading:false}));[-1,1].forEach(b=>B(.28,.025,.025,wd,bx,T6+.35,bz+b*.12));
-          jroof(.46,.46,.14,.12,.055,tile,bx,T6+.375,bz);const bg=new THREE.Group();bg.position.set(bx,T6+.33,bz);g.add(bg);const bm=mat('#5f7f6a',{metalness:.5,roughness:.45,flatShading:false});
+        {const bx=.6,bz=.12;B(.32,.06,.32,stone,bx,T6,bz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>CY(.016,.018,.3,8,wd,bx+a*.12,T6+.06,bz+b*.12,{flatShading:false}));[-1,1].forEach(b=>B(.28,.025,.025,wd,bx,T6+.35,bz+b*.12));/* side beams and the bell's cross-beam fit between the front and back beams */[-1,0,1].forEach(a=>B(.025,.025,.215,wd,bx+a*.12,T6+.35,bz));
+          jroof(.46,.46,.14,.12,.055,tile,bx,T6+.375,bz,0,[4,'#3e2a20',-.005,.12,.12]);const bg=new THREE.Group();bg.position.set(bx,T6+.33,bz);g.add(bg);const bm=mat('#5f7f6a',{metalness:.5,roughness:.45,flatShading:false});/* the bell's crown (龍頭) up into the cross-beam */add(new THREE.CylinderGeometry(.01,.01,.022,8),bm,bx,T6+.344,bz);
           const bl=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.12,20),bm);bl.position.y=-.1;bl.castShadow=true;bg.add(bl);const bt=new THREE.Mesh(SPH(.045,16,8,0,Math.PI*2,0,Math.PI/2),bm);bt.position.y=-.04;bg.add(bt)}
         /* Japanese black pines: a leaning trunk carrying flat cloud-pruned pads; in winter the pads stay pine green and the snow lies on them */
         /* in winter a thick rounded cap of snow (綿帽子) on each pad, the pad's green underside showing */
         const SNC='#f4f7fa',cap=([x,y,z,R])=>add(SPH(R,10,6).scale(1.04,.3,1.04),SNC,x,y+.21*R,z,{flatShading:true});const pineSnow=PD=>PD.forEach(cap);
-        const pine=(px,pz,s,lean)=>{const tc='#5a4636',nc='#2f5f3a';rod(px,.03,pz,px+lean*.12*s,.3*s,pz,.018*s,tc);const PD=[];[[.12,.24,.13,0],[.2,.34,.11,1],[.06,.4,.09,-1],[.16,.47,.07,0]].forEach(([dx,y,r,dz])=>{const x=px+lean*dx*s,z=pz+dz*.06*s;rod(px+lean*.1*s,y*s*.8,pz,x,y*s,z,.008*s,tc);PD.push([x,y*s+.01,z,r*s,add(SPH(r*s,10,6).scale(1,.38,1),nc,x,y*s+.01,z,{flatShading:true})])});if(winter)pineSnow(PD)};
+        const pine=(px,pz,s,lean)=>{const tc='#5a4636',nc='#2f5f3a',top=.3*s,ax=y=>px+lean*.12*s*(y-.03)/(top-.03);rod(px,.03,pz,ax(top),top,pz,.018*s,tc);const PD=[];[[.12,.24,.13,0],[.2,.34,.11,1],[.06,.4,.09,-1],[.16,.47,.07,0]].forEach(([dx,y,r,dz])=>{const x=px+lean*dx*s,z=pz+dz*.06*s,ys=Math.min(y*s*.8,top-.02*s);/* each branch starts on the trunk's axis (the pads and their snow caps stay where they were) */rod(ax(ys),ys,pz,x,y*s,z,.008*s,tc);PD.push([x,y*s+.01,z,r*s,add(SPH(r*s,10,6).scale(1,.38,1),nc,x,y*s+.01,z,{flatShading:true})])});if(winter)pineSnow(PD)};
 
         pine(-.7,.4,1.15,1);[[-.52,.5,.05],[-.6,.55,.035],[-.82,.62,.04]].forEach(([x,z,r])=>add(new THREE.DodecahedronGeometry(r,0).scale(1.3,.7,1),'#a9a39a',x,T6+r*.3,z,{flatShading:true}));
         const cher=T.season==='秋'?'#d9452b':T.season==='春'||winter?'#f38db3':'#5aa35a';
         [[.85,.6,.42],[.78,-.3,.4]].forEach(([x,z,h])=>{const tm=treeM(cher,Math.abs(Math.round(x*97+z*31)),h);if(tm){tm.position.set(x,T6,z);g.add(tm)}});
         [[-.84,-.82,.36],[.82,-.82,.36]].forEach(([x,z,h])=>{const tm=treeM('#5aa35a',Math.abs(Math.round(x*53+z*71)),h);if(tm){tm.position.set(x,T6,z);g.add(tm)}});
         /* low clipped hedges along the front and sides */[[-.6,.82,.34,0],[.42,.82,.2,0],[-.84,.1,.4,1],[.84,.4,.3,1],[.375,-.07,.1,0],[-.375,-.07,.1,0]].forEach(([x,z,L,r])=>{const hm=hedgeM(L,.08,.08,false,'round');if(hm){hm.position.set(x,T6,z);hm.rotation.y=r*Math.PI/2;g.add(hm)}});
-        /* visitors stand on the paved precinct, not sunk into its stone plinth */[person(-.06,.3,'#6b5b4b',.8),person(.12,.05,'#d9a441',.75),person(.36,.5,'#7fb3e8',.75)].forEach(p=>{p.position.y=TOP-.022});
+        /* visitors stand on the paved precinct, not sunk into its stone plinth */[person(-.06,.3,'#6b5b4b',.8),person(.12,.05,'#d9a441',.75),person(.36,.5,'#7fb3e8',.75)].forEach(p=>{p.position.y=T6-.028});
         /* at night the floodlights are the only lights that cast shadows: nothing in the precinct but the pagoda's core casts into them */if(lit&&night)g.traverse(m=>{if(m.isMesh&&!m.userData.pgCore)m.castShadow=false})}
       else if(k==='station'){/* railway station (after Japanese local stations): a ballasted line running right across the plot under overhead wires on steel masts; a side platform with a tactile strip, a canopy on posts, benches, vending machines, the station-name board and a clock; a station house with a tiled gable roof, a clock over its glass entrance and the station's name; a forecourt with a bus stop and a bicycle rack; and a three-car electric train with window bands, doors and a pantograph that runs in, stops and runs on (cut off at the island's edges) */
         B(1.92,.03,1.92,grass,0,0,0,{},false);const TZ=-.5,stc=T.pal.r[1]||'#2b6fff',stl='#7d858f',SM={flatShading:false,roughness:.5,metalness:.3};
@@ -5122,10 +5291,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           const pv=(x0,x1,z0,z1)=>{const t2=tx.clone();t2.needsUpdate=true;t2.repeat.set((x1-x0)/.24,(z1-z0)/.24);const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial(Object.assign({map:t2,roughness:.95},lit?{}:{emissive:'#fbdcc8',emissiveIntensity:.06})));m.position.set((x0+x1)/2,.047,(z0+z1)/2);m.receiveShadow=true;g.add(m)};
           pv(-.7,.76,FZ,.81);pv(-.16,.24,.81,.92)}
         /* hedges of clipped blocks: along both sides of the forecourt and across the front, open at the path */
-        const hl=[],hb=(x,z,w,h,d,i)=>winter?hl.push([x,.04,z,w,h,d,i]):B(w,h,d,i%2?hedge:hedge2,x,.04,z);
-        for(let q=0;q<8;q++){const u=-.02+q*.106;hb(-.86,u,.1,q%3==1?.1:.12,.1,q);hb(.86,u,.1,q%3==2?.1:.12,.1,q+1)}
-        for(let q=0;q<2;q++){hb(-.86+q*.11,.86,.1,.12,.1,q);hb(.86-q*.11,.86,.1,.12,.1,q+1)}
-        hb(-.34,.87,.36,.05,.08,1);hb(.468,.87,.452,.05,.08,1);if(winter)g.add(hedgeB(hl));
+        g.add(hedgeR([{p:[[-.86,-.07],[-.86,.86],[-.7,.86]],y:.04,w:.1,h:.12},{p:[[.86,-.07],[.86,.86],[.7,.86]],y:.04,w:.1,h:.12},{p:[[-.52,.87],[-.16,.87]],y:.04,w:.08,h:.05},{p:[[.242,.87],[.74,.87]],y:.04,w:.07,h:.05}],winter?null:[hedge,hedge2]));/* continuous clipped hedges (hedgeR) */
         /* ground floor: a cream end wall, the blue curtain wall recessed under the upper floor, an ochre corner post */
         const GH=.3;B(1.34,GH,D-.1,wall,0,.04,Z0-.05,E(wall));/* core, front at FZ-.1 */
         B(.16,GH,D,wall,-.64,.04,Z0,E(wall));
@@ -5812,82 +5978,40 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         anim.push(t=>{const a=k*.9+dir*t*.00025*sp,cyc=(t*.0001*(gull?1:1.6)+k*.37)%1,glide=cyc>(gull?.5:.55),f=glide?.12+Math.sin(t*.0012+k)*.04:Math.sin(t*(gull?.0085:.012)+k*1.7);/* an unhurried beat: about 1.4 strokes a second for the gull, two for the swallow, with long glides between */
           b.position.set(ox+Math.cos(a)*rad,fh+R3.birdUp()+Math.sin(t*.0015+k)*(gull?.15:.3)-(glide?0:f*.02),oz+Math.sin(a)*rad);b.rotation.y=dir<0?-(a-Math.PI/2):-(a+Math.PI/2);roll.rotation.x=-.28*dir;
           const fa=gull?.55:.32,fe=gull?.45:.2;wings.forEach(([sh,el,sd])=>{sh.rotation.x=-sd*f*fa;el.rotation.x=-f*fe})})}
-      /* [autumnbirds] autumn inland (October–November, or an autumn named by a character), in place of the brown sparrows: a wheeling flock of ムクドリ
-         Each kind has its own silhouette (long neck and long wings / small star-shaped wings / black fingered wings), dark enough to stand out against the
-         straw-coloured autumn grass and the evening light. A formation that crosses flies above everything on the island (the tallest building or wheel,
-         the mountain) and fades in and out beyond the island's edge, so it never passes through anything or pops in */
-      if(aut){const AV=2,dusk=T.time==='夕方',kind=AV===2?'muku':AV===3&&dusk?'karasu':'gan',fadeK=kind!=='muku',AM=[],
-          am=(c,o={})=>{const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0,transparent:fadeK},o));AM.push(m);return m},
-          ss=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u)},
+      /* [autumnbirds] autumn inland (October–November, or an autumn named by a character), in place of the brown sparrows: a wheeling flock of ムクドリ,
+         dark enough to stand out against the straw-coloured autumn grass and the evening light */
+      if(aut){const am=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o)),
           pt=(g,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);return o},D2={side:THREE.DoubleSide};
-        /* materials, one set per town (shared by the flock, so a formation fades as one) */
-        const C=kind==='gan'?{body:'#5a4f45',bel:'#8a7d6c',neck:'#4a4038',face:'#f3efe6',bill:'#e79a6a',w1:'#615549',w2:'#4c433b',w3:'#2b2824',tail:'#3e3630'}
-          :kind==='muku'?{body:'#4a423b',bel:'#6a6058',neck:'#2b2724',face:'#ece8e0',bill:'#f0a326',w1:'#3f3832',w2:'#3a332e',w3:'#26221f',tail:'#2b2724'}
-          :{body:'#1d1c22',bel:'#1d1c22',neck:'#1d1c22',face:'#1d1c22',bill:'#141418',w1:'#202027',w2:'#1b1b21',w3:'#151519',tail:'#1b1b21'};
-        const gl=kind==='karasu'?{roughness:.42,metalness:.12}:{},mB=am(C.body,gl),mE=am(C.bel,gl),mN=am(C.neck,gl),mF=am(C.face),mK=am(C.bill),mEy=am('#0e0d12',{roughness:.2}),
-          m1=am(C.w1,Object.assign({},D2,gl)),m2=am(C.w2,Object.assign({},D2,gl)),m3=am(C.w3,Object.assign({},D2,gl)),mT=am(C.tail,Object.assign({},D2,gl));
-        /* wings: an inner panel from the shoulder, an outer panel from the elbow, then the tips; the pieces only meet along their edges */
-        const W=kind==='gan'?{i:[.06,0,0, -.06,0,0, -.045,0,.22, .06,0,0, -.045,0,.22, .045,0,.22],o:[.045,0,0, -.045,0,0, -.075,0,.12, .045,0,0, -.075,0,.12, .005,0,.13],
-              t:[.005,0,.13, -.075,0,.12, -.1,0,.23],e:.22,tl:[-.11,0,.03, -.11,0,-.03, -.17,0,-.035, -.11,0,.03, -.17,0,-.035, -.17,0,.035],sc:1.12}
-          :kind==='muku'?{i:[.045,0,0, -.04,0,0, -.03,0,.09, .045,0,0, -.03,0,.09, .025,0,.09],o:[.025,0,0, -.03,0,0, -.05,0,.055],t:[.025,0,0, -.05,0,.055, -.065,0,.1],e:.085,
-              tl:[-.075,0,.022, -.075,0,-.022, -.12,0,-.026, -.075,0,.022, -.12,0,-.026, -.12,0,.026],sc:1.35}
-          :{i:[.06,0,0, -.065,0,0, -.06,0,.18, .06,0,0, -.06,0,.18, .05,0,.18],o:[.05,0,0, -.06,0,0, -.055,0,.09, .05,0,0, -.055,0,.09, .03,0,.1],
-              t:[.03,0,.1, .01,0,.1, .03,0,.19,  .01,0,.1, -.01,0,.098, -.005,0,.2,  -.01,0,.098, -.033,0,.095, -.04,0,.195,  -.033,0,.095, -.055,0,.09, -.075,0,.175],e:.18,
-              tl:[-.09,0,.026, -.09,0,-.026, -.2,0,-.055, -.09,0,.026, -.2,0,-.055, -.2,0,.055],sc:1.2};
+        /* materials, one set per town, shared by the flock */
+        const C={body:'#4a423b',bel:'#6a6058',neck:'#2b2724',face:'#ece8e0',bill:'#f0a326',w1:'#3f3832',w2:'#3a332e',w3:'#26221f',tail:'#2b2724'},
+          mB=am(C.body),mE=am(C.bel),mN=am(C.neck),mF=am(C.face),mK=am(C.bill),mEy=am('#0e0d12',{roughness:.2}),
+          m1=am(C.w1,D2),m2=am(C.w2,D2),m3=am(C.w3,D2),mT=am(C.tail,D2);
+        /* wings: an inner panel from the shoulder, an outer panel from the elbow, then the tip; the pieces only meet along their edges */
+        const W={i:[.045,0,0, -.04,0,0, -.03,0,.09, .045,0,0, -.03,0,.09, .025,0,.09],o:[.025,0,0, -.03,0,0, -.05,0,.055],t:[.025,0,0, -.05,0,.055, -.065,0,.1],e:.085,
+              tl:[-.075,0,.022, -.075,0,-.022, -.12,0,-.026, -.075,0,.022, -.12,0,-.026, -.12,0,.026],sc:1.35};
         const gI=tri(W.i),gO=tri(W.o),gT=tri(W.t),gTl=tri(W.tl);
+        /* ムクドリ: dark grey-brown, a blackish head with white cheeks, an orange bill, a pale rump */
         const mkA=()=>{const b=new THREE.Group(),roll=new THREE.Group();b.add(roll);
-          if(kind==='gan'){/* マガン: grey-brown, paler below, a long dark neck held straight out, the white blaze round the pink-orange bill */
-            roll.add(pt(SPH(.05,12,10),mB,0,0,0,2.5,.9,.95),pt(SPH(.045,12,10),mE,.01,-.021,0,2.2,.72,.86),pt(SPH(.022,10,8),mN,.14,.008,0,2.6,.82,.82),
-              pt(SPH(.026,10,8),mN,.205,.014,0,1.25,1,.95),pt(SPH(.012,8,6),mF,.232,.012,0,.7,1.25,1.3),
-              pt(new THREE.ConeGeometry(.011,.04,6).rotateZ(-Math.PI/2),mK,.248,.009,0));
-            [-1,1].forEach(sd=>roll.add(pt(SPH(.0055,8,6),mEy,.215,.022,sd*.024)))}
-          else if(kind==='muku'){/* ムクドリ: dark grey-brown, a blackish head with white cheeks, an orange bill, a pale rump */
-            roll.add(pt(SPH(.04,12,10),mB,0,0,0,2.1,.88,.9),pt(SPH(.036,12,10),mE,.008,-.012,0,1.8,.7,.82),pt(SPH(.028,10,8),mN,.08,.014,0,1.1,1,.95),
-              pt(new THREE.ConeGeometry(.009,.035,6).rotateZ(-Math.PI/2),mK,.118,.01,0),pt(SPH(.013,8,6),mF,-.055,.022,0,1.3,.5,1));
-            [-1,1].forEach(sd=>{roll.add(pt(SPH(.011,8,6),mF,.078,.006,sd*.022,1.3,.9,.6),pt(SPH(.0048,8,6),mEy,.096,.024,sd*.02))})}
-          else{/* ハシブトガラス: glossy black all over, a heavy arched bill, broad wings with spread finger tips, a fan of a tail */
-            roll.add(pt(SPH(.045,12,10),mB,0,0,0,2.3,.95,.95),pt(SPH(.034,10,8),mN,.105,.018,0,1.05,1,.95),
-              pt(new THREE.ConeGeometry(.016,.055,6).rotateZ(-Math.PI/2),mK,.15,.014,0,1,1.1,.8));
-            [-1,1].forEach(sd=>roll.add(pt(SPH(.005,8,6),am('#3a3036'),.118,.03,sd*.026)))}
+          roll.add(pt(SPH(.04,12,10),mB,0,0,0,2.1,.88,.9),pt(SPH(.036,12,10),mE,.008,-.012,0,1.8,.7,.82),pt(SPH(.028,10,8),mN,.08,.014,0,1.1,1,.95),
+            pt(new THREE.ConeGeometry(.009,.035,6).rotateZ(-Math.PI/2),mK,.118,.01,0),pt(SPH(.013,8,6),mF,-.055,.022,0,1.3,.5,1));
+          [-1,1].forEach(sd=>{roll.add(pt(SPH(.011,8,6),mF,.078,.006,sd*.022,1.3,.9,.6),pt(SPH(.0048,8,6),mEy,.096,.024,sd*.02))});
           roll.add(new THREE.Mesh(gTl,mT));
           const wings=[-1,1].map(sd=>{const sh=new THREE.Group();sh.position.set(0,.01,sd*.028);sh.scale.z=sd;sh.add(new THREE.Mesh(gI,m1));
             const el=new THREE.Group();el.position.z=W.e;el.add(new THREE.Mesh(gO,m2),new THREE.Mesh(gT,m3));sh.add(el);roll.add(sh);return [sh,el,sd]});
-          b.traverse(m=>{if(m.isMesh)m.castShadow=!fadeK});b.scale.setScalar(W.sc);b.userData.bird=1;return [b,roll,wings]};
+          b.traverse(m=>{if(m.isMesh)m.castShadow=true});b.scale.setScalar(W.sc);b.userData.bird=1;return [b,roll,wings]};
         /* the mountain's height under a point, from above (a cone over its foot is never lower than its concave slopes) */
         const pk=world.userData.peak,mtH=(x,z,m=0)=>mtTop&&pk?mtTop*Math.max(0,1-(Math.hypot(x-pk[0],z-pk[2])-m)/(N*.5)):0;
-        if(kind==='muku'){/* a flock of eleven wheeling round over the town in a loose, breathing cloud: flap-flap-glide */
-          const R=N*.17,q=rng(hash('muku|'+T.key)),K=11,off=[...Array(K)].map(()=>[(q()-.5)*2.2,(q()-.5)*.6,(q()-.5)*1.5,q()*6.28]);
-          let fh=top-.3;for(let s=0;s<72;s++){const a=s/72*6.2832,px=Math.cos(a)*R,pz=Math.sin(a)*R;COL.forEach(c=>{if(px>c[0]-1.6&&px<c[3]+1.6&&pz>c[2]-1.6&&pz<c[5]+1.6)fh=Math.max(fh,c[4]+.75)});
-            fh=Math.max(fh,mtH(px,pz,1.6)+.9)}
-          for(let k=0;k<K;k++){const [b,roll,wings]=mkA(),o=off[k];world.add(b);
-            anim.push(t=>{const a=t*.00028+o[3]*.02,cx=Math.cos(a)*R,cz=Math.sin(a)*R,hx=-Math.sin(a),hz=Math.cos(a),
-                sx=o[0]+Math.sin(t*.0007+o[3])*.35,sy=o[1]+Math.sin(t*.0011+o[3]*1.3)*.12,sz=o[2]+Math.cos(t*.0008+o[3])*.3,
-                cyc=(t*.00045+o[3]*.13)%1,glide=cyc>.6,f=glide?.15:Math.sin(t*.019+o[3]*2);
-              b.position.set(cx+hx*sx-hz*sz,fh+R3.birdUp()+sy+Math.sin(t*.0013)*.15-(glide?0:f*.012),cz+hz*sx+hx*sz);
-              b.rotation.y=-Math.atan2(hz,hx)+Math.sin(t*.0009+o[3])*.12;roll.rotation.x=-.22;
-              wings.forEach(([sh,el,sd])=>{sh.rotation.x=-sd*f*.42;el.rotation.x=-f*.25})})}}
-        else{/* a formation crossing the sky in one straight line, one pass after another, each on a new heading and offset:
-             雁: seven in an uneven V (雁行), slow deep beats; カラス: four going home in a loose straggle, steady rowing beats.
-             It flies at the height the swallows use, low enough to be seen against the town from the usual camera, and each pass is lifted just over
-             whatever stands under its band (buildings, the wheel, the mountain): of five offsets the one with the lowest band is taken */
-          const gan=kind==='gan',q=rng(hash('autb|'+T.key)),Lp=N*.62+2.4,spd=gan?.00075:.0008,P=2*Lp/spd+4000,t0=q()*P,h0=q()*6.28,
-            F=gan?[[0,0,0],[-.55,0,.8],[-1.1,0,1.6],[-1.65,0,2.4],[-2.2,0,3.2],[-.55,0,-.8],[-1.1,0,-1.6]]
-              :[[0,0,0],[-1.1,.18,.55],[-2.05,-.1,-.4],[-3.2,.12,.35]],hw=gan?3.8:1.4,PS=new Map(),TC=COL.filter(c=>c[4]+.45>top-.7);
-          /* one pass: heading, offset and height (cached; a pass is the same whenever it comes round) */
-          const pass=idx=>{let r=PS.get(idx);if(r)return r;const h=h0+idx*2.4,dx=Math.cos(h),dz=Math.sin(h);let best=null;
-            for(let c5=0;c5<5;c5++){const ofs=(c5-2)*N*.09+(((idx*.618+h0)%1)-.5)*N*.08;let fh=top-.7;
-              for(let s=-Lp;s<=Lp;s+=.3)for(let w=-hw;w<=hw;w+=.4){const px=dx*s-dz*(ofs+w),pz=dz*s+dx*(ofs+w);
-                TC.forEach(c=>{if(px>c[0]-.3&&px<c[3]+.3&&pz>c[2]-.3&&pz<c[5]+.3)fh=Math.max(fh,c[4]+.45)});fh=Math.max(fh,mtH(px,pz)+.7)}
-              if(!best||fh<best.fh-.05||(Math.abs(fh-best.fh)<=.05&&Math.abs(ofs)<Math.abs(best.ofs)))best={fh,ofs}}
-            r={h,dx,dz,ofs:best.ofs,fh:best.fh};PS.set(idx,r);if(PS.size>8)PS.delete(PS.keys().next().value);return r};
-          const fl=new THREE.Group();fl.userData.bird=1;world.add(fl);
-          const bs=F.map(([x,y,z],k)=>{const [b,roll,wings]=mkA();b.position.set(x,y,z);fl.add(b);return [b,roll,wings,k]});
-          anim.push(t=>{const T2=t+t0,idx=Math.floor(T2/P),u=(T2-idx*P)*spd/(2*Lp),op=ss(0,.14,u)*ss(1,.86,u);
-            fl.visible=op>.004;if(!fl.visible)return;AM.forEach(m=>{m.opacity=op});
-            const ps=pass(idx),s=-Lp+u*2*Lp;fl.position.set(ps.dx*s-ps.dz*ps.ofs,ps.fh+R3.birdUp(),ps.dz*s+ps.dx*ps.ofs);fl.rotation.y=-ps.h;
-            bs.forEach(([b,roll,wings,k])=>{const f=Math.sin(t*(gan?.0062:.0078)+k*(gan?.55:1.9));
-              b.position.y=F[k][1]+Math.sin(t*.0012+k*.8)*(gan?.04:.12)-f*.014;if(!gan)b.position.z=F[k][2]+Math.sin(t*.0007+k*2.1)*.18;
-              wings.forEach(([sh,el,sd])=>{sh.rotation.x=-sd*f*(gan?.36:.42);el.rotation.x=-f*(gan?.3:.22)})})})}}
+        /* a flock of eleven wheeling round over the town in a loose, breathing cloud: flap-flap-glide */
+        const R=N*.17,q=rng(hash('muku|'+T.key)),K=11,off=[...Array(K)].map(()=>[(q()-.5)*2.2,(q()-.5)*.6,(q()-.5)*1.5,q()*6.28]);
+        let fh=top-.3;for(let s=0;s<72;s++){const a=s/72*6.2832,px=Math.cos(a)*R,pz=Math.sin(a)*R;COL.forEach(c=>{if(px>c[0]-1.6&&px<c[3]+1.6&&pz>c[2]-1.6&&pz<c[5]+1.6)fh=Math.max(fh,c[4]+.75)});
+          fh=Math.max(fh,mtH(px,pz,1.6)+.9)}
+        for(let k=0;k<K;k++){const [b,roll,wings]=mkA(),o=off[k];world.add(b);
+          anim.push(t=>{const a=t*.00028+o[3]*.02,cx=Math.cos(a)*R,cz=Math.sin(a)*R,hx=-Math.sin(a),hz=Math.cos(a),
+              sx=o[0]+Math.sin(t*.0007+o[3])*.35,sy=o[1]+Math.sin(t*.0011+o[3]*1.3)*.12,sz=o[2]+Math.cos(t*.0008+o[3])*.3,
+              cyc=(t*.00045+o[3]*.13)%1,glide=cyc>.6,f=glide?.15:Math.sin(t*.019+o[3]*2);
+            b.position.set(cx+hx*sx-hz*sz,fh+R3.birdUp()+sy+Math.sin(t*.0013)*.15-(glide?0:f*.012),cz+hz*sx+hx*sz);
+            b.rotation.y=-Math.atan2(hz,hx)+Math.sin(t*.0009+o[3])*.12;roll.rotation.x=-.22;
+            wings.forEach(([sh,el,sd])=>{sh.rotation.x=-sd*f*.42;el.rotation.x=-f*.25})})}}
       if(reduce.matches)anim.push(()=>{});/* the birds keep flying even while the rest of the opening's demo town stands still */for(let k=a0;k<anim.length;k++)anim[k].live=1}
 
     /* ---- clouds: smooth overlapping puffs, flat-ish base, soft self-lit white ---- */
@@ -6031,7 +6155,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       let lt=0;anim.push(t=>{const dt=Math.max(0,Math.min(50,lt?t-lt:16));lt=t;/* never negative: applySnow runs every animation once at a later time before the clock starts */for(let k=0;k<n;k++){let y=p[k*3+1]-dt*.0006;if(y<-N*.15)y+=N*.9;p[k*3+1]=y;p[k*3]+=Math.sin(t*.001+k)*.0015}g.attributes.position.needsUpdate=true})}
     /* fireworks: each shell rises from beside the island on a sparkling trail, then bursts into a chrysanthemum of long thin streaks that run out from the centre, brighten towards their tips, droop as they burn and fade. A burst is drawn by [fireworks2] below (FWF/FWG); the rising trail stays upright in the world */
     yield;if(T.fx.has('fireworks')&&night){const FW=[['#ffd27a','#fff2c8'],['#6f9bff','#dfe8ff'],['#ff7aa8','#ffe0ec'],['#8dff9a','#eaffe8'],['#ffb05c','#fff0d8']],P=4200,FGT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
-      /* the yakatabune, as a function: the spectator boats (fx: their thin parts kept off each other's planes; light: only the first carries the lantern light) */const mkYB=(light=true,fx=false)=>{const yb=new THREE.Group();
+      /* the yakatabune, as a function: the spectator boats (their thin parts kept off each other's planes; light: only the first carries the lantern light) */const mkYB=light=>{const yb=new THREE.Group();
             const sec=x=>{const t=Math.max(0,(x-.12)/.38),w=.165*(1-.78*t*t)*(x<-.38?1-.25*((-.38-x)/.12):1),top=.085+.1*t*t,bot=-.045+.07*Math.pow(t,1.6);return [[-w,top],[-w*.96,top*.45],[-w*.78,bot],[w*.78,bot],[w*.96,top*.45],[w,top]]};
             const NS=16,X=[...Array(NS+1)].map((_,k)=>-.5+k/NS),Pp=X.map(x=>sec(x).map(([z,y])=>[x,y,z])),hp=[],dp=[],qd=(A,B,C,D,o)=>o.push(...A,...B,...C,...A,...C,...D);
             for(let k=0;k<NS;k++)for(let m=0;m<5;m++)qd(Pp[k][m],Pp[k+1][m],Pp[k+1][m+1],Pp[k][m+1],hp);
@@ -6045,12 +6169,12 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
               const cg=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.0035,4,false);yb.add(new THREE.Mesh(cg,dark))}));
             const dy=.072,cx0=-.26,cx1=.3,hw=.125,ph=.2;/* pavilion */
             [cx0,(cx0*2+cx1)/3,(cx0+cx1*2)/3,cx1].forEach(x=>[-1,1].forEach(sd=>yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(.018,ph,.018),x,dy+ph/2,sd*hw),post))));
-            [-1,1].forEach(sd=>{yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(cx1-cx0,.012,.012),(cx0+cx1)/2,dy+.06,sd*hw),post),new THREE.Mesh(TR(new THREE.BoxGeometry(cx1-cx0,fx?.037:.04,.006),(cx0+cx1)/2,dy+(fx?.0215:.02),sd*hw),post));
-              yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(cx1-cx0+(fx?.024:.02),.014,fx?.012:.014),(cx0+cx1)/2,dy+ph,sd*hw),post))});
-            [cx0,cx1].forEach(x=>yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(fx?.012:.014,.014,hw*2-(fx?.012:0)),x,dy+ph,0),post),new THREE.Mesh(TR(new THREE.BoxGeometry(.006,fx?.037:.04,hw*2-(fx?.006:0)),x,dy+(fx?.0215:.02),0),post)));
-            const RL=cx1-cx0+.14,sl=.42,rw=(hw+.06)/Math.cos(sl);[-1,1].forEach(sd=>{const g=new THREE.BoxGeometry(RL-(fx&&sd>0?.016:0),.016,rw);g.translate(0,0,sd*rw/2);g.rotateX(sd*sl);g.translate((cx0+cx1)/2,dy+ph+.075,0);yb.add(new THREE.Mesh(g,roofM))});
+            [-1,1].forEach(sd=>{yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(cx1-cx0,.012,.012),(cx0+cx1)/2,dy+.06,sd*hw),post),new THREE.Mesh(TR(new THREE.BoxGeometry(cx1-cx0,.037,.006),(cx0+cx1)/2,dy+.0215,sd*hw),post));
+              yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(cx1-cx0+.024,.014,.012),(cx0+cx1)/2,dy+ph,sd*hw),post))});
+            [cx0,cx1].forEach(x=>yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(.012,.014,hw*2-.012),x,dy+ph,0),post),new THREE.Mesh(TR(new THREE.BoxGeometry(.006,.037,hw*2-.006),x,dy+.0215,0),post)));
+            const RL=cx1-cx0+.14,sl=.42,rw=(hw+.06)/Math.cos(sl);[-1,1].forEach(sd=>{const g=new THREE.BoxGeometry(RL-(sd>0?.016:0),.016,rw);g.translate(0,0,sd*rw/2);g.rotateX(sd*sl);g.translate((cx0+cx1)/2,dy+ph+.075,0);yb.add(new THREE.Mesh(g,roofM))});
             yb.add(new THREE.Mesh(TR(new THREE.BoxGeometry(RL+.02,.02,.025),(cx0+cx1)/2,dy+ph+.083,0),dark));
-            /* gable boards closing each end of the roof */[cx0-.07,cx1+.07].forEach(x=>{const sh=new THREE.Shape();sh.moveTo(-hw-.06,0);sh.lineTo(0,.075);sh.lineTo(hw+.06,0);sh.lineTo(-hw-.06,0);const g=new THREE.ShapeGeometry(sh);g.rotateY(Math.PI/2);g.translate(x+(fx?(x<0?.004:-.004):0),dy+ph+.005,0);yb.add(new THREE.Mesh(g,mat('#8f5330',{side:THREE.DoubleSide})))});
+            /* gable boards closing each end of the roof */[cx0-.07,cx1+.07].forEach(x=>{const sh=new THREE.Shape();sh.moveTo(-hw-.06,0);sh.lineTo(0,.075);sh.lineTo(hw+.06,0);sh.lineTo(-hw-.06,0);const g=new THREE.ShapeGeometry(sh);g.rotateY(Math.PI/2);g.translate(x+(x<0?.004:-.004),dy+ph+.005,0);yb.add(new THREE.Mesh(g,mat('#8f5330',{side:THREE.DoubleSide})))});
             const lanM=mat('#ffd19e',{emissive:'#ffa046',emissiveIntensity:1.35,flatShading:false}),capM=mat('#2b2a2e');
             for(let k=0;k<5;k++)[-1,1].forEach(sd=>{const x=cx0+.03+k*(cx1-cx0-.06)/4,z=sd*(hw+.025),y=dy+ph-.04;const g=SPH(.024,16,12);g.scale(1,1.25,1);yb.add(new THREE.Mesh(TR(g,x,y,z),lanM),new THREE.Mesh(TR(new THREE.CylinderGeometry(.013,.013,.008,10),x,y+.031,z),capM),new THREE.Mesh(TR(new THREE.CylinderGeometry(.013,.013,.008,10),x,y-.031,z),capM),new THREE.Mesh(TR(new THREE.CylinderGeometry(.002,.002,.03,4),x,y+.048,z),capM));
               const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:FGT,color:'#ffa955',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.5}));gl.position.set(x,y,z);gl.scale.setScalar(.12);yb.add(gl)});
@@ -6087,14 +6211,14 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         FWlaunch=site=>{let P=FWpads.get(site);if(!P){P=FWbarge(site);FWpads.set(site,P)}
           const sl=P.slots[P.n++%P.slots.length],fl=new THREE.Sprite(new THREE.SpriteMaterial({map:FGT,color:'#ffd99a',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0}));
           fl.position.copy(sl);fl.position.y+=.05;fl.scale.setScalar(.4);P.grp.add(fl);P.grp.updateMatrix();const wp=sl.clone().applyMatrix4(P.grp.matrix);
-          return {x:wp.x,z:wp.z,y:wp.y,pad:{userData:{f:fl,w:false},position:new THREE.Vector3()}}},
+          return {x:wp.x,z:wp.z,y:wp.y,pad:{userData:{f:fl},position:new THREE.Vector3()}}},
         /* spectator boats: a water cell with open water on both sides along one axis (the boat lies along it), 2 or more cells from the barges and from each other, the footprint clear as for the barge */
         FWspect=()=>{if(FWw||!FWpads.size)return;const used=[...FWpads.values()].flatMap(P=>P.cells),boats=[],dist=(c,l)=>Math.min(9,...l.map(o=>Math.max(Math.abs(o.i-c.i),Math.abs(o.j-c.j)))),
             ld=c=>{let d=9;L.all.forEach(o=>{if(!isW(o)){const e=Math.max(Math.abs(o.i-c.i),Math.abs(o.j-c.j));if(e<d)d=e}});return d},
             cand=L.all.filter(c=>FWopen(c)).map(c=>{const ax=[[1,0],[0,1]].find(([a,b])=>FWopen(C[c.i+a]?.[c.j+b])&&FWopen(C[c.i-a]?.[c.j-b]));return ax?{c,ax}:null}).filter(Boolean);
           for(let k=0;k<3;k++){const sc=k?.7:1,fp={x0:-.52*sc,x1:.52*sc,hw:.19*sc},ok=cand.filter(({c,ax})=>dist(c,used)>=2&&(!boats.length||dist(c,boats.map(o=>o.c))>=2)&&FWok(WX(c.i)+.5,WX(c.j)+.5,ax[0]?0:Math.PI/2,fp))
               .sort((p,q)=>(Math.abs(dist(p.c,used)-3)-Math.abs(dist(q.c,used)-3))||(ld(p.c)-ld(q.c))||((p.c.i*31+p.c.j*17)%7-(q.c.i*31+q.c.j*17)%7));
-            const o=ok[0];if(!o)break;boats.push(o);const yb=mkYB(!k,true);yb.scale.setScalar(sc);const grp=FWmerge(yb);grp.position.set(WX(o.c.i)+.5,WY,WX(o.c.j)+.5);grp.rotation.y=o.ax[0]?0:Math.PI/2;world.add(grp);
+            const o=ok[0];if(!o)break;boats.push(o);const yb=mkYB(!k);yb.scale.setScalar(sc);const grp=FWmerge(yb);grp.position.set(WX(o.c.i)+.5,WY,WX(o.c.j)+.5);grp.rotation.y=o.ax[0]?0:Math.PI/2;world.add(grp);
             FWocc.push({x:grp.position.x,z:grp.position.z,r:grp.rotation.y,fp});FWbob(grp,WY,.004,k*2.1)}};
       /* [fireworks2] how a shell goes up and opens.  FWF, the burst: 0 the app's flat disc turned to the camera; 1 the earlier 3D streak sphere; 2 菊 (glowing star heads on a sphere in the world,
          tails of sparks that fade along their length and bend under gravity, a colour change); 3 芯入り牡丹 (dots with no long tails, an inner sphere of a second colour); 4 冠菊 (long golden
@@ -6206,24 +6330,16 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         const a0=q(),by=L.maxE*STEP+3.2+q()*1.6,R=1.7+q()*.5,wc=L.all.filter(c=>c.t==='sea'||c.t==='river'),pool=wc.length?wc:L.all.filter(c=>c.t==='grass'&&!c.o),ld=c=>{let d=9;L.all.forEach(o=>{if(!isW(o)){const e=Math.max(Math.abs(o.i-c.i),Math.abs(o.j-c.j));if(e<d)d=e}});return d},rk=pool.map(c=>[c,(c.t==='sea'?Math.min(ld(c),3):0)*10+((c.i*31+c.j*17)%7)*.1]).sort((u,v)=>v[1]-u[1]).map(e=>e[0]),site=rk.length?FWpick(rk,(b*Math.max(1,Math.floor(rk.length/3))+Math.floor(a0*2))%rk.length,FWbar,true):null;
         const NL=site&&isW(site)?FWlaunch(site):null,sx=NL?NL.x:site?WX(site.i)+.5:0,sz=NL?NL.z:site?WX(site.j)+.5:0,y0=NL?NL.y:site&&!isW(site)?site.e*STEP:WY;burst.position.set(sx,by,sz);world.add(burst);
         /* the shells are fired from a flat launch barge moored on the water (on land, from a rack of mortar tubes); a mortar mouth glows as each shell leaves */
-        if(NL)burst.userData.pad=NL.pad;else if(site){const w=isW(site),pg=new THREE.Group();if(w){
-            /* a yakatabune: a wooden Japanese pleasure boat with a long low hull, a tall upswept bow, an open pavilion of posts and low rails under a gabled board roof, paper lanterns hung along the eaves; the mortars stand on the open stern deck */
-            const yb=mkYB();yb.position.x=.4;pg.add(yb);const dy=.072,dark=mat('#5a3a22');
-            /* the mortars: a short rack on the stern deck, at the boat's launch point */
-            for(let k=0;k<3;k++)pg.add(new THREE.Mesh(TR(new THREE.CylinderGeometry(.022,.024,.08,10),0,dy+.04,(k-1)*.05),mat('#2b2a2e')));
-            pg.add(new THREE.Mesh(TR(new THREE.BoxGeometry(.06,.02,.17),0,dy+.01,0),dark))
-            /* the fireworker: one person in a dark happi coat and white headband standing on the stern deck beside the mortars, turned towards them */{const fw=new THREE.Group();fw.userData.person=1;const sc=.8,leg=mat('#2b2e36'),coat=mat('#2f4a7a');fw.position.set(.09,dy-.002,.07);fw.rotation.y=-Math.PI/2-.5;
-              [-1,1].forEach(e=>fw.add(new THREE.Mesh(TR(new THREE.CylinderGeometry(.011*sc,.012*sc,.075*sc,6),e*.014*sc,.0375*sc,0),leg)));
-              fw.add(new THREE.Mesh(TR(new THREE.CapsuleGeometry(.033*sc,.045*sc,3,8),0,.11*sc,0),coat),new THREE.Mesh(TR(SPH(.032*sc,10,8),0,.195*sc,0),mat('#f1c9a5')),new THREE.Mesh(TR(new THREE.CylinderGeometry(.0335*sc,.0335*sc,.01,12),0,.205*sc,0),mat('#f4f1ea')));pg.add(fw)}}
-          else pg.add(new THREE.Mesh(TR(new THREE.BoxGeometry(.3,.05,.22),0,0,0),mat('#6b5a44')));
-          if(!w)for(let k=0;k<6;k++){const tx=-.15+(k%3)*.15,tz=(k<3?-1:1)*.06;pg.add(new THREE.Mesh(TR(new THREE.CylinderGeometry(.025,.025,.09,8),tx*(w?1:.7),w?.046:.05,tz),mat('#2b2a2e')))}
+        if(NL)burst.userData.pad=NL.pad;else if(site){const pg=new THREE.Group();/* on land: a low wooden stand under a rack of mortar tubes */
+          pg.add(new THREE.Mesh(TR(new THREE.BoxGeometry(.3,.05,.22),0,0,0),mat('#6b5a44')));
+          for(let k=0;k<6;k++){const tx=-.15+(k%3)*.15,tz=(k<3?-1:1)*.06;pg.add(new THREE.Mesh(TR(new THREE.CylinderGeometry(.025,.025,.09,8),tx*.7,.05,tz),mat('#2b2a2e')))}
           const flash=new THREE.Sprite(new THREE.SpriteMaterial({map:FGT,color:'#ffd99a',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0}));flash.position.set(0,.16,0);flash.scale.setScalar(.45);pg.add(flash);
-          pg.position.set(sx,y0,sz);/* the boat lies along the water: its length runs into a neighbouring water cell (along a river, or out to sea) */{const wd=[[1,0,0],[-1,0,Math.PI],[0,1,-Math.PI/2],[0,-1,Math.PI/2]].filter(([a,b])=>{const n=C[site.i+a]?.[site.j+b];return n&&isW(n)});/* only a water cell inside the island: a neighbour past the edge would carry the bow out over the side */pg.rotation.y=w&&wd.length?wd[(site.i+site.j)%wd.length][2]:(site.i*.7+site.j*1.3)%3}world.add(pg);pg.userData.f=flash;pg.userData.w=w;if(w)pg.userData.rvStill=1;burst.userData.pad=pg}
+          pg.position.set(sx,y0,sz);pg.rotation.y=(site.i*.7+site.j*1.3)%3;world.add(pg);pg.userData.f=flash;burst.userData.pad=pg}
         /* the rising shell: a bright head and a short fading trail of sparks */
         const ph=b/3+q()*.15,wob=q()*6;
         /* [fireworks2] this shell's stars, rising ember and small flowers (one Points draw); the burst's centre is where the rise ends */
         const FU=FWmk(b,rays,R,sx,by,sz,sx,y0,sz,cT,cI,wob);const BY=FU.cy;
-        anim.push(t=>{const tq=reduce.matches?FWT.r+FWT.p+.9:((t/FWT.P+ph)%1)*FWT.P/1000;const bx=burst.position.x,bz=burst.position.z;const pad=burst.userData.pad;if(pad){pad.userData.f.material.opacity=Math.min(1,Math.max(0,1-tq/.15)*1.3);pad.userData.f.scale.setScalar(.75);if(pad.userData.w)pad.position.y=y0+Math.sin(t*.0018+ph*9)*.01}
+        anim.push(t=>{const tq=reduce.matches?FWT.r+FWT.p+.9:((t/FWT.P+ph)%1)*FWT.P/1000;const bx=burst.position.x,bz=burst.position.z;const pad=burst.userData.pad;if(pad){pad.userData.f.material.opacity=Math.min(1,Math.max(0,1-tq/.15)*1.3);pad.userData.f.scale.setScalar(.75)}
           FU.upd(tq,t);{FWLF[b*4]=sx;FWLF[b*4+1]=y0;FWLF[b*4+2]=sz;FWLF[b*4+3]=tq<.15?2*Math.pow(1-tq/.15,1.5):0;FWsmoke(b,tq,sx,y0,sz,sx,BY,sz,R,cT,FWLB[b*8+7],FWLF[b*4+3])}
 })}FWspect();FW2post()}
 
