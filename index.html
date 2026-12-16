@@ -2546,7 +2546,7 @@ const dnDraw=(c,x0,ty,z0)=>{const u=c.use;if(!u)return false;if(DNDOOR.has(c)){c
         box(ex[0],LH,zi1-zi0,X0+ex[0]/2,ty,(zi0+zi1)/2,LC);box(ex[1],LH,zi1-zi0,X1-ex[1]/2,ty,(zi0+zi1)/2,LC);
         box(xi1-xi0,SH,zi1-zi0,(xi0+xi1)/2,ty,(zi0+zi1)/2,F,S==='春'?{roughness:.35}:{},0,false);
         /* the rows: low ridges standing .006 proud of the slab */for(let r=0;r<nR;r++)box(xi1-xi0-.03,.006,S==='春'?.034:.05,(xi0+xi1)/2,ty+SH,zi0+(r+.5)*(zi1-zi0)/nR,RW,{},0,false);
-        /* the sheen: on the row boundaries, clear of the ridges */if(S==='春')[[.12,1],[-.16,3]].forEach(([u,g])=>box(.28,.004,.02,(xi0+xi1)/2+u,ty+SH,zi0+(g+1)*(zi1-zi0)/nR,'#e4f4f0',{},0,false))}
+        }
       if(c.t==='plaza'&&!c.fore&&!LG(c))box(.8,.015,.8,x0,ty,z0,'#efe9dc',{},0,false);
       if(c.fst){RVT=1;/* a broad flight across the whole cell: its foot at the pavement, its top step level with the site behind */const [a,b]=c.fst,up=C[c.i-a]?.[c.j-b],H=up?topY(up)-ty:0;if(H>.05){const ns=Math.max(5,Math.ceil(H/.045)),st=1/ns;for(let k=0;k<ns;k++){const u=.5-(k+.5)*st;box(a?st+.002:.98,(k+1)*H/ns,a?.98:st+.002,x0+a*u,ty,z0+b*u,k%2?'#d6cebf':'#ddd6c8',{},0,k===ns-1)}
         /* low cheek walls along both sides of the flight */[-1,1].forEach(e=>{const sn=C[c.i+(a?0:e)]?.[c.j+(a?e:0)];if(sn&&sn.fst&&sn.fst[0]===a&&sn.fst[1]===b)return;for(let k=0;k<ns;k++){const u=.5-(k+.5)*st;box(a?st+.002:.03,(k+1)*H/ns+.05,a?.03:st+.002,x0+a*u+(a?0:e*.5),ty,z0+b*u+(a?e*.5:0),'#c9bfae',{},0,false)}})}RVT=0}
