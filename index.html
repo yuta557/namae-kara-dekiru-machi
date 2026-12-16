@@ -3685,7 +3685,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         const b=new THREE.Mesh(new THREE.CapsuleGeometry(.033*sc,.045*sc,3,8),mat(col));b.position.y=.028+.085*sc;const h=new THREE.Mesh(SPH(.032*sc,10,8),mat('#f1c9a5'));h.position.y=.028+.17*sc;b.castShadow=h.castShadow=true;p.add(b,h);par.add(p);return p};
       const sign=(txt,bg,fg,w,h,px,py,pz,ry=0)=>{const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const t=c.getContext('2d');t.fillStyle=bg;t.fillRect(0,0,c.width,c.height);t.fillStyle=fg;let fs=Math.round(c.height*.6);t.font=`bold ${fs}px sans-serif`;while(fs>8&&t.measureText(txt).width>c.width*.9){fs--;t.font=`bold ${fs}px sans-serif`}/* shrink long text to fit the board */t.textAlign='center';t.textBaseline='middle';t.fillText(txt,c.width/2,c.height*.54);
         const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial(Object.assign({map:tx,roughness:.5},lit?{emissive:'#ffffff',emissiveMap:tx,emissiveIntensity:.6}:{})));m.position.set(px,py,pz);m.rotation.y=ry;g.add(m);return m};
-      const tree=(px,pz,h=.5,col)=>{const tm=treeM(col||(T.season==='秋'?'#e08a3a':T.season==='春'?'#f38db3':'#5aa35a'),Math.abs(Math.round(px*97+pz*31)),h);if(tm){tm.position.set(px,0,pz);g.add(tm)}};
+      const tree=(px,pz,h=.5,col,py=0)=>{const tm=treeM(col||(T.season==='秋'?'#e08a3a':T.season==='春'?'#f38db3':'#5aa35a'),Math.abs(Math.round(px*97+pz*31)),h);if(tm){tm.position.set(px,py,pz);g.add(tm)}};
       const lamp=(px,pz)=>{CY(.012,.016,.42,6,'#3b404b',px,0,pz);const b=add(SPH(.03,12,8),lit?winLit:'#eef1f5',px,.43,pz,lit?emis:{});if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(px,.43,pz);sp.scale.setScalar(.5);g.add(sp)}};
       const grass=winter?'#eef2f6':GR[T.season],pave='#e3dccd',RND=rng(T.seed^k.length*7919);
       if(k==='park'){/* neighbourhood park, low-poly (after a reference sheet): a white kerb and a hedge of square clipped blocks all round with a gap at the front; a sign board on wooden posts beside the gap; a paved path of pale tiles to a paved square in the middle; sand play areas behind: a slide (red deck with railings on a green post, blue steps with red handrails, a yellow double chute) on the left, an A-frame swing set with a red and a blue seat on the right; sand at the front right; lawns with white flower boxes, globe lamps, wooden benches, round low-poly trees */
@@ -3774,7 +3774,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           rod(-.3,.18,-.5,-.3,.33,-.5,.004,'#2b2e36');rod(-.3,.33,-.5,-.3,.35,-.54,.004,'#2b2e36');add(SPH(.012,10,8),'#9aa0a8',-.3,.355,-.545);CY(.03,.03,.006,10,'#2b2e36',-.3,.18,-.5);
           [-.5,.5].forEach(ax=>{B(.14,.12,.08,'#26282e',ax,.18,-.8);B(.11,.07,.004,'#3a3d45',ax,.2,-.758,{},false)})}
         /* speaker stacks */
-        [-1,1].forEach(e=>{for(let q=0;q<3;q++){B(.18,.16,.16,'#1b1d22',e*.82,q*.16,-.5);add(new THREE.CircleGeometry(.05,14),'#4a4f5a',e*.82,q*.16+.08,-.418,{},false)}});
+        /* standing on the ground slab (top .03), not sunk into it */[-1,1].forEach(e=>{for(let q=0;q<3;q++){B(.18,.16,.16,'#1b1d22',e*.82,.03+q*.16,-.5);add(new THREE.CircleGeometry(.05,14),'#4a4f5a',e*.82,.03+q*.16+.08,-.418,{},false)}});
         /* light rig: spots that sweep and change colour */
         const spots=[];for(let q=0;q<5;q++){const sp=new THREE.Group();sp.position.set(-.5+q*.25,.94,-.38);g.add(sp);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.07,10),mat('#2b2e36'));hd.rotation.x=.3;sp.add(hd);
           const cg=new THREE.ConeGeometry(.13,.8,16,4,true).translate(0,-.4,0),cp=cg.attributes.position,cf=new Float32Array(cp.count*3);for(let i=0;i<cp.count;i++){const f=Math.pow(1-Math.min(1,-cp.getY(i)/.8),1.4);cf[i*3]=cf[i*3+1]=cf[i*3+2]=f}cg.setAttribute('color',new THREE.BufferAttribute(cf,3));/* [stagespot] bright at the lamp, fading out toward the tip */const bm=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:H[q],vertexColors:true,transparent:true,opacity:night?.16:.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));bm.rotation.x=.3;/* tilted only a little toward the back wall, so the cone never pokes out through it */ /* aimed back onto the band, not out at the crowd */sp.add(bm);spots.push([sp,bm,q])}
@@ -4495,7 +4495,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
             lf(new THREE.IcosahedronGeometry(.045,1),.07,.14,0);[-1,1].forEach(e=>{const m=lf(new THREE.IcosahedronGeometry(.04,1).scale(.28,1,.85),.05,.142,e*.045);m.rotation.y=e*.35});
             [[.1,.115,.018],[.113,.092,.016],[.122,.07,.014],[.13,.05,.013],[.137,.033,.012]].forEach(([px,py,r])=>lf(new THREE.IcosahedronGeometry(r,1),px,py,0));lf(new THREE.IcosahedronGeometry(.011,1),-.095,.1,0)}
           if(!winter)for(let k=0;k<18;k++){const a=k/18*6.283,px=fx+Math.cos(a)*.138,pz=fz+Math.sin(a)*.138;add(SPH(.017,8,6).scale(1,.55,1),'#3f8a3e',px,.087,pz,{flatShading:true});add(SPH(.012,8,6).scale(1,.5,1),['#e8506a','#f29bb0','#f7f3ee'][k%3],px,.094,pz,{flatShading:true})}
-          const bench=(bx,bz,ry)=>{const h=benchG(g,bx,.03,bz,ry);const pc=(w,hh,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat(c));m.position.set(x,y+hh/2,z);m.castShadow=true;h.add(m)};
+          const bench=(bx,bz,ry)=>{/* on the walk's paving (top .037), not 7 mm into it */const h=benchG(g,bx,.037,bz,ry);const pc=(w,hh,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat(c));m.position.set(x,y+hh/2,z);m.castShadow=true;h.add(m)};
             pc(.2,.014,.06,'#c58a4e',0,.055,0);pc(.2,.05,.012,'#c58a4e',0,.08,-.03);[-1,1].forEach(e=>pc(.014,.055,.05,'#6b5a48',e*.08,0,0))};
           bench(-.31,-.03,Math.PI/2);bench(.31,-.03,-Math.PI/2);bench(0,-.3,0)}
         [[-.36,-.31],[.36,-.31],[-.36,.25],[.36,.25],[-.24,.9],[.24,.9]].forEach(([px,pz])=>lamp(px,pz));
@@ -5577,7 +5577,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         [[bx-.2,bz+.3],[bx-.08,bz+.33]].forEach(([px,pz])=>{const w=person(px,pz,'#ff922b',.75);const hm=new THREE.Mesh(SPH(.028,8,6,0,Math.PI*2,0,Math.PI/2),mat('#ffd43b'));hm.position.y=.158;w.add(hm)});
         /* a bundle of rebar lying on two timber bearers, clear of the workers */[-.1,.1].forEach(e=>B(.02,.016,.07,'#a07a52',bx+.2+e,.03,bz+.31));for(let q=0;q<2;q++)for(let r=0;r<5-q;r++)B(.3,.008,.008,'#8a4a30',bx+.2,.046+q*.008,bz+.29+r*.01+q*.005,{},false);
         /* street-side plaza: planters with young trees, benches, lamps */
-        [[-.75,.82],[-.25,.85],[.25,.85],[.75,.82]].forEach(([px,pz])=>{B(.18,.07,.18,'#bfb6a3',px,0,pz);tree(px,pz,.3)});lamp(-.5,.88);[[-1,1],[1,1]].forEach(([a,c])=>{const m=hedgeM(.3,.07,.08);m.position.set(a*.78,.03,.95);g.add(m)});lamp(.5,.88)}
+        [[-.75,.82],[-.25,.85],[.25,.85],[.75,.82]].forEach(([px,pz])=>{B(.18,.07,.18,'#bfb6a3',px,.03,pz)/* on the paving slab (top .03); its young tree raised with it, the trunk's foot 5 mm above the box's floor so the two bottoms are not one plane */;tree(px,pz,.3,undefined,.035)});lamp(-.5,.88);[[-1,1],[1,1]].forEach(([a,c])=>{const m=hedgeM(.3,.07,.08);m.position.set(a*.78,.03,.95);g.add(m)});lamp(.5,.88)}
       /* solid box for the camera to keep out of */
       const bb=new THREE.Box3().setFromObject(g);if(!bb.isEmpty())COL.push([bb.min.x-.04,bb.min.y-.3,bb.min.z-.04,bb.max.x+.04,bb.max.y+.06,bb.max.z+.04]);
     }
@@ -5863,7 +5863,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           {/* the canopy deep and wide, over the entrance apron and the head of the walk; its columns at its outer corners, clear of the walk */const cz0=tf,cz1=tf+.42,cw=.72,ccx=-.36;B(cw,.045,cz1-cz0,slab,ccx,.29,(cz0+cz1)/2);B(cw,.012,cz1-cz0-.02,'#e3e7ea',ccx,.282,(cz0+cz1)/2,{},false);[-.65,-.07].forEach(px=>B(.045,.254,.045,slab,px,.036,cz1-.04))/* standing on the apron */;
             if(lit)[-.56,-.36,-.16].forEach(px=>{B(.05,.004,.05,winLit,px,.278,(cz0+cz1)/2,lampE,false);pl2(px,(cz0+cz1)/2,.6)})}
           /* potted shrubs by the door */
-          [-.62,-.22].forEach(px=>{CYL(.025,.02,.045,'#d9d4ca',px,.02,tf+.06);add(new THREE.SphereGeometry(.035,10,8),hedgeT,px,.09,tf+.06,{flatShading:false})});
+          /* on the entrance apron (top .036) */[-.62,-.22].forEach(px=>{CYL(.025,.02,.045,'#d9d4ca',px,.036,tf+.06);add(new THREE.SphereGeometry(.035,10,8),hedgeT,px,.106,tf+.06,{flatShading:false})});
           /* -- outpatient wing: two storeys, glass curtain wall with white fins, sign above, plant on the roof -- */
           const OX0=.04,OX1=.93/* clear of the low side wall (x .95-.98) */,OZ=-.55,OD=.56,of=OZ+OD/2,OH=2*FH+.04,ow=OX1-OX0,oc=(OX0+OX1)/2;
           B(ow,OH,OD,wall,oc,.02,OZ);B(ow+.03,.04,OD+.03,'#e1e5e8',oc,OH+.02,OZ);
