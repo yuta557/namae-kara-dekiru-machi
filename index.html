@@ -6031,7 +6031,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       const swal=T.mon?T.mon>=4&&T.mon<=9:T.season==='春'||T.season==='夏';
       /* [autumnbirds] an inland autumn without swallows has its own autumn birds (below) instead of the sparrows */const aut=T.season==='秋'&&!swal&&!L.all.some(c=>c.t==='sea');
       const navy=M(swal?(night?'#3a466e':'#1f2a48'):(night?'#5e5468':'#7a5638'),DS),belly=M(swal?(night?'#d8dcef':'#f7f5ee'):(night?'#c9c6d6':'#e3d8c4')),throat=M(swal?'#c4432c':'#2a2420'),dark=M('#141414');
-      const swIn=tri([.055,0,0, -.05,0,0, -.035,0,.14, .055,0,0, -.035,0,.14, .035,0,.14]),swOut=tri([.035,0,0, -.035,0,0, -.06,0,.1, .035,0,0, -.06,0,.1, -.02,0,.13, -.02,0,.13, -.06,0,.1, -.13,0,.2]),swTail=swal?tri([-.07,0,.018, -.07,0,-.018, -.15,0,0, -.09,0,.012, -.21,0,.05, -.15,0,.015, -.09,0,-.012, -.15,0,-.015, -.21,0,-.05]):tri([-.07,0,.02, -.07,0,-.02, -.13,0,-.026, -.07,0,.02, -.13,0,-.026, -.13,0,.026]);
+      const swIn=tri([.055,0,0, -.05,0,0, -.035,0,.14, .055,0,0, -.035,0,.14, .035,0,.14]),swOut=tri([.035,0,0, -.035,0,0, -.06,0,.1, .035,0,0, -.06,0,.1, -.02,0,.13, -.02,0,.13, -.06,0,.1, -.13,0,.2]),swTail=swal?tri([-.07,0,0, -.07,0,.02, -.21,0,.05, -.07,0,0, -.21,0,.05, -.14,0,.012, -.07,0,0, -.14,0,.012, -.12,0,0, -.07,0,0, -.12,0,0, -.14,0,-.012, -.07,0,0, -.14,0,-.012, -.21,0,-.05, -.07,0,0, -.21,0,-.05, -.07,0,-.02]):tri([-.07,0,.02, -.07,0,-.02, -.13,0,-.026, -.07,0,.02, -.13,0,-.026, -.13,0,.026]);
       const hlG=SPH(.0022,8,6),hlM=new THREE.MeshBasicMaterial({color:'#ffffff'});
       const mkSw=()=>{const b=new THREE.Group(),roll=new THREE.Group();b.add(roll);
         const body=new THREE.Mesh(SPH(.042,12,10),navy);body.scale.set(2.2,.85,.9);
@@ -6041,7 +6041,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
         const bk=new THREE.Mesh(new THREE.ConeGeometry(.008,.025,6).rotateZ(-Math.PI/2),dark);bk.position.set(.125,.012,0);
         roll.add(body,bl,head,th,bk,new THREE.Mesh(swTail,navy));
         [-1,1].forEach(sd=>{const e=new THREE.Mesh(eyeG,eyeM);const d=new THREE.Vector3(.45,.32,sd*.84).normalize();e.position.set(.09+d.x*.028,.015+d.y*.028,d.z*.028);e.lookAt(e.position.clone().add(d));e.scale.set(.75,1,.45);roll.add(e);const hl=new THREE.Mesh(hlG,hlM);hl.position.set(.09+d.x*.031+.002,.015+d.y*.031+.003,d.z*.031);roll.add(hl)});
-        const wings=[-1,1].map(sd=>{const sh=new THREE.Group();sh.position.set(.01,.008,sd*.025);sh.scale.z=sd;sh.add(new THREE.Mesh(swIn,navy));const el=new THREE.Group();el.position.z=.15;el.add(new THREE.Mesh(swOut,navy));sh.add(el);roll.add(sh);return [sh,el,sd]});
+        const wings=[-1,1].map(sd=>{const sh=new THREE.Group();sh.position.set(.01,.008,sd*.025);sh.scale.z=sd;sh.add(new THREE.Mesh(swIn,navy));const el=new THREE.Group();el.position.z=.14;el.add(new THREE.Mesh(swOut,navy));sh.add(el);roll.add(sh);return [sh,el,sd]});
         b.traverse(m=>{if(m.isMesh)m.castShadow=true});b.scale.setScalar(1.45);b.userData.sw=1;return [b,roll,wings]};
       const mk=()=>{const b=new THREE.Group(),roll=new THREE.Group();b.add(roll);
         const body=new THREE.Mesh(SPH(.05,10,8),white);body.scale.set(2.3,1,1);
@@ -6069,7 +6069,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           mB=am(C.body),mE=am(C.bel),mN=am(C.neck),mF=am(C.face),mK=am(C.bill),mEy=am('#0e0d12',{roughness:.2}),
           m1=am(C.w1,D2),m2=am(C.w2,D2),m3=am(C.w3,D2),mT=am(C.tail,D2);
         /* wings: an inner panel from the shoulder, an outer panel from the elbow, then the tip; the pieces only meet along their edges */
-        const W={i:[.045,0,0, -.04,0,0, -.03,0,.09, .045,0,0, -.03,0,.09, .025,0,.09],o:[.025,0,0, -.03,0,0, -.05,0,.055],t:[.025,0,0, -.05,0,.055, -.065,0,.1],e:.085,
+        const W={i:[.045,0,0, -.04,0,0, -.03,0,.09, .045,0,0, -.03,0,.09, .025,0,.09],o:[.025,0,0, -.03,0,0, -.05,0,.055],t:[.025,0,0, -.05,0,.055, -.065,0,.1],e:.09,
               tl:[-.075,0,.022, -.075,0,-.022, -.12,0,-.026, -.075,0,.022, -.12,0,-.026, -.12,0,.026],sc:1.35};
         const gI=tri(W.i),gO=tri(W.o),gT=tri(W.t),gTl=tri(W.tl);
         /* ムクドリ: dark grey-brown, a blackish head with white cheeks, an orange bill, a pale rump */
