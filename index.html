@@ -598,7 +598,7 @@ const SFL={春:['nano','violet','daisy','suzu'],夏:['hydr','sun','aoi'],秋:['c
 const FLN={sun:'ひまわり',hydr:'あじさい',rose:'バラ',lily:'ユリ',suzu:'スズラン',iris:'アヤメ',kikyo:'キキョウ',peony:'ボタン',fuyo:'フヨウ',nade:'ナデシコ',kiku:'キク',violet:'スミレ',tsubaki:'ツバキ',fuji:'フジ',hagi:'ハギ',orchid:'ラン',lotus:'ハス',nano:'菜の花',jas:'ジャスミン',ume:'ウメ',momo:'モモ',aoi:'タチアオイ',daisy:'デイジー',cosmos:'コスモス'};
 const FLC={white:['#ffffff','#fbf7ea','#f4f1e8'],sun:['#ffc61a','#ffb000'],hydr:['#6f8fe0','#9a7fd8','#c9a3e6','#7fb0e8'],rose:['#d7263d','#e84a6a','#f7c6d0'],lily:['#ffffff','#fff2e0'],suzu:['#ffffff'],iris:['#6a4fc2','#8a6fe0'],kikyo:['#7d5bd6','#9a82e8'],
   peony:['#ff8fb1','#e5527a','#ffffff'],fuyo:['#ffb3c6','#ffffff'],nade:['#ff7fb0','#ff9ec4'],kiku:['#ffd43b','#ffffff','#ffb02e'],violet:['#7d4fd0','#9b6bf0'],tsubaki:['#d7263d','#ff6b8a','#ffffff'],
-  fuji:['#a98be6','#c3a8f2'],hagi:['#d06aa8','#e08cc0'],orchid:['#e75fb0','#b05fd8','#ffffff'],lotus:['#ff9ec4','#ffc4dc'],nano:['#ffe14a'],jas:['#ffffff'],ume:['#ffffff','#ff9ec4','#e5527a'],momo:['#d8336b','#f28bb3','#fbf3f5'],aoi:['#ff7fb0','#e5527a','#ffffff','#c04080'],daisy:['#ffffff'],cosmos:['#ff8fc0','#e84a9a','#ffffff','#ffc2dc']};
+  hagi:['#d06aa8','#e08cc0'],orchid:['#e75fb0','#b05fd8','#ffffff'],lotus:['#ff9ec4','#ffc4dc'],nano:['#ffe14a'],jas:['#ffffff'],ume:['#ffffff','#ff9ec4','#e5527a'],momo:['#d8336b','#f28bb3','#fbf3f5'],aoi:['#ff7fb0','#e5527a','#ffffff','#c04080'],daisy:['#ffffff'],cosmos:['#ff8fc0','#e84a9a','#ffffff','#ffc2dc']};
 /* [winterflowers] a winter field rests from its own flower unless the name itself gives a flower that blooms now (椿, 梅) */
 const wfRest=T=>T.season==='冬'&&!(T.flk&&[T.A.n,T.B&&T.B.n].some(n=>n&&flowerOf(n)===T.flk));
 const flowerOf=n=>{const s=kata(n||'').toLowerCase();let best=null;for(const [k,v] of FLK){const i=s.indexOf(k);if(i>=0&&(!best||i<best[0]||i===best[0]&&k.length>best[1]))best=[i,k.length,v]}return best?best[2]:null};
@@ -3620,7 +3620,62 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           /* its petals: within its own cell, off the walk and off any steps, else none */
           const ps=Math.min(.385,Math.max(-.385,ss)),pt=Math.min(.385,Math.max(-.385,tt));
           if(sd*(pt-pc)>=.185&&!onSteps(x0+(ax?ps:pt),z0+(ax?pt:ps),.11)){E(3).list.push(new THREE.Matrix4().compose(new V(x0+(ax?ps:pt),ty,z0+(ax?pt:ps)),Q(q()*6.28),one));E(3).cl.push(c)}}}}
-    function fieldRows(x0,ty,z0,fk,sd,cc){/* the field runs on into a neighbouring field plot, but stops short of a pavement, kerb, road or anything else beside it */const FE=(a,b)=>{const n=C[cc.i+a]?.[cc.j+b];return n&&n.fld?.5:.36},xl=-FE(-1,0),xh=FE(1,0),zl=-FE(0,-1),zh=FE(0,1);const P=FLC[fk]||['#ff8fb1'],q=rng(sd*5+1),np=/^(sun|cosmos|nano|daisy)$/.test(fk)?8:fk==='white'?6:5;
+    var FJ_;function FJk(){return FJ_||(FJ_=(()=>{const P=[['#6c46bd','#b39be6'],['#8361d0','#c7b4ef']],W=[['#ece6f0','#fbfaf0']],K=[['#d1709f','#f2c6dc']];return {pick:(()=>{const L=T.lay.all.filter(c=>c.fld).map(c=>[rng(c.i*73+c.j*151+T.seed)(),c]).sort((a,b)=>a[0]-b[0]),k=Math.floor((L.length+1)/5),m=new Map(L.map(([,c],i)=>[c,i<k?W:i<2*k?K:P]));return cc=>m.get(cc)})(),M:{vertexColors:true,flatShading:true,roughness:.62}}})())}
+    /* [fuji] one raceme (花房) of wisteria, hanging from its top (the origin) down -y, L long, R across at the top: a four-sided spindle and ten
+       pea flowers (small faceted octahedra, each turned its own way) spiralling round it, smaller toward the tip; vertex colour from c0 at the top to c1 at the tip */
+    function FJrac(L,R,c0,c1,q){const P=[],K=[],A=new THREE.Color(c0),Bc=new THREE.Color(c1),k=new THREE.Color(),tri=(a,b,c)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)K.push(k.r,k.g,k.b)};
+      const top=[0,0,0],tip=[0,-L*.82,0],ring=[0,1,2,3].map(i=>[Math.cos(i*1.5708+.4)*R*.5,-L*.2,Math.sin(i*1.5708+.4)*R*.5]);k.copy(A).lerp(Bc,.35);
+      for(let i=0;i<4;i++){const a=ring[i],b=ring[(i+1)%4];tri(top,b,a);tri(a,b,tip)}
+      const FC=[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]];
+      for(let i=0;i<10;i++){const t=(i+.5)/10,r=R*(.95-t*.75)*.62,an=i*2.4+q()*.5,fx=Math.cos(an)*r,fz=Math.sin(an)*r,fy=-t*L*.9,f=R*(.72-.4*t),ca=Math.cos(an*1.7),sa=Math.sin(an*1.7);k.copy(A).lerp(Bc,Math.pow(t,1.2));
+        const V=[[f,0,0],[-f,0,0],[0,f*.7,0],[0,-f*.7,0],[0,0,f],[0,0,-f]].map(([x,y,z])=>[x*ca-z*sa+fx,y+fy,x*sa+z*ca+fz]);FC.forEach(([a,b,c])=>tri(V[a],V[b],V[c]))}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.computeVertexNormals();return g}
+    /* [fuji] a spray of three pinnate leaves (each four pairs of leaflets and one at the tip) radiating from a point, drooping a little toward their ends */
+    function FJspray(){const P=[],lf=(cx,cy,cz,a,L,W)=>{const ux=Math.cos(a),uz=Math.sin(a),vx=-uz,vz=ux;
+        P.push(cx,cy,cz,cx+ux*L*.5+vx*W,cy+.0008,cz+uz*L*.5+vz*W,cx+ux*L,cy-.0016,cz+uz*L,cx,cy,cz,cx+ux*L,cy-.0016,cz+uz*L,cx+ux*L*.5-vx*W,cy+.0008,cz+uz*L*.5-vz*W)};
+      for(let m=0;m<3;m++){const a=m*2.094+.3,ux=Math.cos(a),uz=Math.sin(a);for(let p=0;p<4;p++){const d=.016+p*.015,cx=ux*d,cz=uz*d,cy=-d*d*1.6;lf(cx,cy,cz,a+1.05,.024,.0055);lf(cx,cy,cz,a-1.05,.024,.0055)}
+        lf(ux*.073,-.0085,uz*.073,a,.026,.006)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g}
+    /* [fuji] 藤棚 (after 足利フラワーパークの大藤棚 and 亀戸天神の藤棚): over each field plot a wooden trellis .3 high. Square posts (柱) at ±.3 carry beams along z (梁),
+       beams along x (桁) sit on those, and a bamboo lattice (竹, every .2, both ways) lies on top; each layer sinks .004 into the one below, so no two faces share a plane.
+       Where the field runs on into a plot at the same level the beams and lattice run on to the plot's edge and meet the next plot's; elsewhere they stop .38 out.
+       One twisted trunk per plot rises through the middle hole of the lattice and spreads four branches over it. Racemes hang through the holes of the lattice
+       (one plant, one colour) and sprays of fresh leaves lie on top; both are flower instances (FLI), the wood is merged with the town.
+       A flight of steps climbing along the plot's edge (stairAt / lsAt of the higher neighbour) takes a strip .27 deep: on that side the trellis stops .16 out,
+       its posts and beam .06 inside that */
+    function fjSt(cc,a,b){const n=C[cc.i+a]?.[cc.j+b];return !!n&&!!(stairAt(n,-a,-b)||lsAt(n,-a,-b))}
+    function fjField(x0,ty,z0,sd,cc){const F=FJk(),q=rng(sd*7+11),lv=topY(cc),on=(a,b)=>{const n=C[cc.i+a]?.[cc.j+b];return !!n&&!!n.fld&&topY(n)===lv},st=(a,b)=>fjSt(cc,a,b),
+        xl=on(-1,0)?-.5:st(-1,0)?-.16:-.38,xh=on(1,0)?.5:st(1,0)?.16:.38,zl=on(0,-1)?-.5:st(0,-1)?-.16:-.38,zh=on(0,1)?.5:st(0,1)?.16:.38,
+        PX=[xl<-.3?-.3:xl+.06,xh>.3?.3:xh-.06],PZ=[zl<-.3?-.3:zl+.06,zh>.3?.3:zh-.06],H=.3,wood='#7a5c40',bam='#8f7a55',bark='#6e6258',
+        bx=(w,h,d,x,y,z,c)=>put(new THREE.BoxGeometry(w,h,d).translate(x0+x,ty+y+h/2,z0+z),c,{roughness:.9}),
+        rod=(a,b,r0,r1,yw=0)=>{const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b),L=A.distanceTo(Bv),g=new THREE.CylinderGeometry(r1,r0,L,6,1,true).rotateY(yw).translate(0,L/2,0);
+          g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),Bv.clone().sub(A).normalize()));put(g.translate(x0+A.x,ty+A.y,z0+A.z),bark,{roughness:.95})},
+        /* a branch lying on the lattice: a square section rolled so its upper faces lean 24 and 66 deg, clear of the leaflets (15-17) and the pea flowers (31-58) */
+        brod=(a,b,r0,r1)=>{const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b),d=Bv.clone().sub(A).normalize(),w=new THREE.Vector3(0,1,0).addScaledVector(d,-d.y).normalize(),
+          sw=new THREE.Vector3().crossVectors(d,w),O=new THREE.Vector3(x0,ty,z0),ring=(C,r)=>[0,1,2,3].map(k=>{const f=-.3665+k*1.5708;return C.clone().add(O).addScaledVector(w,Math.cos(f)*r).addScaledVector(sw,Math.sin(f)*r)}),
+          R0=ring(A,r0),R1=ring(Bv,r1),P=[];for(let k=0;k<4;k++){const a0=R0[k],a1=R0[(k+1)%4],b0=R1[k],b1=R1[(k+1)%4];P.push(...a0.toArray(),...a1.toArray(),...b1.toArray(),...a0.toArray(),...b1.toArray(),...b0.toArray())}
+          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();put(g,bark,{roughness:.95})};
+      PX.forEach(u=>PZ.forEach(v=>bx(.026,H-.025,.026,u,-.005,v,wood)));
+      PX.forEach(u=>bx(.02,.022,zh-zl,u,H-.04,(zl+zh)/2,wood));PZ.forEach(v=>bx(xh-xl,.022,.018,(xl+xh)/2,H-.022,v,wood));
+      /* the lattice at ±.1, ±.3 and, toward a same-level neighbour on the -x / -z side, on the shared edge (-.5): that neighbour leaves its +.5 out, so no slat is laid twice; that one stops 35 mm short at each end, clear of a diagonal neighbour's edge lip */
+      for(let m=-1;m<4;m++){const u=-.3+m*.2,e=m<0?.07:0;if((m>=0||xl===-.5)&&u>=xl&&u<=xh)bx(.01,.012,zh-zl-e,u,H-.004,(zl+zh)/2,bam);if((m>=0||zl===-.5)&&u>=zl&&u<=zh)bx(xh-xl-e,.008,.008,(xl+xh)/2,H+.004,u,bam)}
+      /* the trunk: a flared foot, five twisting lengths up through the middle hole, then four branches lying on the lattice */
+      put(new THREE.CylinderGeometry(.019,.032,.03,6,1,true).translate(x0,ty+.011,z0),bark,{roughness:.95});
+      {let p=[0,-.004,0];for(let k=1;k<=5;k++){const n=[(q()-.5)*.024,-.004+(H+.022)*k/5,(q()-.5)*.024];rod(p,n,.019-k*.001,.018-k*.001,k*.5236);p=n}
+        /* each branch curls one way, .08-.14 rad a length, from the trunk's top: so no two lengths of it run parallel (their faces would share a plane) */
+        for(let m=0;m<4;m++){let a=m*1.5708+.785+(q()-.5)*.5,b=[p[0]+Math.cos(a)*.012,p[1],p[2]+Math.sin(a)*.012];const sg=q()<.5?-1:1;for(let k=1;k<=3;k++){if(k>1)a+=sg*(.08+q()*.06);const r=.1*k,n=[p[0]+Math.cos(a)*r,H+.02,p[2]+Math.sin(a)*r];if(n[0]<xl+.04||n[0]>xh-.04||n[2]<zl+.04||n[2]>zh-.04)break;brod(b,n,.009-k*.0012,.008-k*.0012);b=n}}}
+      /* four racemes through each hole of the lattice (none in the trunk's), their tops just above the leaves; leaves on top, level
+         (leaflets lean 15-17 deg, the pea flowers 31 deg and more, so the two never share a plane), turned on a lattice of yaws (2.6173, 2.2442 per
+         leaf across the whole town) chosen so no two overlapping sprays have a leaflet parallel within 3.7 deg; kept .12 in from edges without a field
+         neighbour, so they never reach over a terrace or a lip */
+      const G=F.pick(cc),ent=(key,mk)=>{let e=FLI.get(key);if(!e){e={parts:mk(),list:[]};FLI.set(key,e)}return e},o=new THREE.Object3D();
+      for(let a=0;a<5;a++)for(let b=0;b<5;b++)for(let d=0;d<4;d++){const u=-.4+a*.2+(d&1?.045:-.045),v=-.4+b*.2+(d&2?.045:-.045);if(u<xl+.025||u>xh-.025||v<zl+.025||v>zh-.025||(a===2&&b===2)||q()>.95)continue;
+        const c=G[Math.floor(q()*G.length)],sh=q()<.5?0:1,e=ent('fjRac|'+c+'|'+sh,()=>[{g:FJrac(sh?.16:.13,.024,c[0],c[1],rng(sh*31+7)),m:mat('#ffffff',F.M)}]),s=.85+q()*.3;
+        o.position.set(x0+u,ty+H+.032,z0+v);o.rotation.set((q()-.5)*.16,q()*6.28,(q()-.5)*.16);o.scale.set(s,s*(.8+q()*.45),s);o.updateMatrix();e.list.push(o.matrix.clone())}
+      for(let a=0;a<8;a++)for(let b=0;b<8;b++){const ly=(a+2*b)%4,u=-.44+a*.125+(q()-.5)*.07,v=-.44+b*.125+(q()-.5)*.07;if(u<xl+(xl<-.4?.02:.12)||u>xh-(xh>.4?.02:.12)||v<zl+(zl<-.4?.02:.12)||v>zh-(zh>.4?.02:.12))continue;
+        const c=q()<.55?'#6fa843':'#8cc05a',e=ent('fjLeaf|'+c,()=>[{g:FJspray(),m:mat(c,{side:THREE.DoubleSide,roughness:.8})}]);
+        o.position.set(x0+u,ty+H+.017+ly*.004,z0+v);o.rotation.set(0,(cc.i*8+a)*2.6173+(cc.j*8+b)*2.2442,0);o.scale.setScalar(1.25+q()*.3);o.updateMatrix();e.list.push(o.matrix.clone())}}
+    function fieldRows(x0,ty,z0,fk,sd,cc){if(fk==='fuji'){fjField(x0,ty,z0,sd,cc);return}/* the field runs on into a neighbouring field plot, but stops short of a pavement, kerb, road or anything else beside it */const FE=(a,b)=>{const n=C[cc.i+a]?.[cc.j+b];return n&&n.fld?.5:.36},xl=-FE(-1,0),xh=FE(1,0),zl=-FE(0,-1),zh=FE(0,1);const P=FLC[fk]||['#ff8fb1'],q=rng(sd*5+1),np=/^(sun|cosmos|nano|daisy)$/.test(fk)?8:fk==='white'?6:5;
       if(fk==='momo'){momoField(x0,ty,z0,xl,xh,zl,zh,q,cc,P);return}
       /* summer and autumn: four times the blossoms (480 a full cell) on a jittered grid, so no holes; a third sit low on short stems (see denseMat) */
       if(T.season==='夏'||T.season==='秋'){const A=fieldBloom(P[0],np,1),B=fieldBloom(P[1]||P[0],np,1),sp=1/Math.sqrt(480);
