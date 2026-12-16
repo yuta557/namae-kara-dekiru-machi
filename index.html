@@ -2416,7 +2416,7 @@ const dnDraw=(c,x0,ty,z0)=>{const u=c.use;if(!u)return false;if(DNDOOR.has(c)){c
         for(let k=0;k<uv.count;k++)uv.setXY(k,ps.getX(k)*.5,ps.getZ(k)*.5);W.top.push(top);
         const src=[];
         [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const n=C[c.i+a]?.[c.j+b];
-          if(!n){const g=new THREE.PlaneGeometry(1,WY+.18);TR(g,x0+a*.5,-.18+(WY+.18)/2,z0+b*.5,a?Math.PI/2:0);W.side.push(g);return}
+          if(!n){/* the section's face looks out of the island (it is drawn from outside only) */const g=new THREE.PlaneGeometry(1,WY+.18);TR(g,x0+a*.5,-.18+(WY+.18)/2,z0+b*.5,a?a*Math.PI/2:b>0?0:Math.PI);W.side.push(g);return}
           /* sandy shelf running down under the water */
           if(sea&&lowL(n)){src.push([a,b,topY(n),0])}
           /* a higher bank or cliff straight into the sea: the swash rises and falls against its foot */
@@ -3187,7 +3187,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,mix(uShal,uCrest,.5),wSl*.45);diffuseColor
             {onBeforeCompile:sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.30;reflectedLight.indirectSpecular*=.30;')},customProgramCacheKey:()=>'rivsheen'})
           :new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,roughness:.62,metalness:0,depthWrite:false});/* rough enough that the swell only shimmers softly instead of flashing at grazing angles */
         const top=new THREE.Mesh(BGU.mergeGeometries(w.top),m);top.receiveShadow=true;world.add(top);
-        if(w.side.length){const sm=new THREE.MeshStandardMaterial({color:col[0],transparent:true,opacity:op,roughness:.3,depthWrite:false,side:THREE.DoubleSide});world.add(new THREE.Mesh(BGU.mergeGeometries(w.side.map(clean)),sm))}
+        if(w.side.length){/* one-sided, so from inside the town the far face never shows through the water as a sheet; drawn before the top, so the two never swap as the camera moves */const sm=new THREE.MeshStandardMaterial({color:col[0],transparent:true,opacity:op,roughness:.3,depthWrite:false}),sd=new THREE.Mesh(BGU.mergeGeometries(w.side.map(clean)),sm);sd.renderOrder=-1;world.add(sd)}
         if(flow)anim.push(t=>{tx.offset.set(0,-t*.00012)});
         else{/* sea: Gerstner swell in the vertex shader, depth colour, shore foam and whitecaps in the fragment shader */
           const geo=top.geometry,pos=geo.attributes.position,sh=new Float32Array(pos.count),land=L.all.filter(c=>!isW(c));
