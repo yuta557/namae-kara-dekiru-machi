@@ -3179,7 +3179,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,mix(uShal,uCrest,.5),wSl*.45);diffuseColor
         });
       RS.forEach(([sx,sz,X,y,Z],k)=>{const lx=sx>sz,La=(lx?sx:sz)/2,wa=(lx?sz:sx)/2,Wr=(u,v)=>lx?[X+v,Z+u]:[X+u,Z+v],E=zooEnds(Wr,wa,La,y),[a,b]=E(0),[ea,eb]=E(.005),[ka,kb]=E(.035),
           b0=Math.max(-La,a+.0025),b1=Math.min(La,b-.0025),e0=Math.max(-La+w,ea+.006),e1=Math.min(La-w,eb-.006);if(b1-b0>=.002)wayP(Wr,-wa,wa,b0,b1,e0,e1,y,.012,'#dedad2','zoo',0x2f0+k,Math.max(e0,ka+.006),Math.min(e1,kb-.006))})}
-    yield;{const SEA=night?['#14306e','#4f6fb8','#2f6f9a']:winter?['#4e8fbf','#cfe8f6','#8fd0e0']:['#155f9e','#6fc3e8','#3fc6c9'],RIV=night?['#2a6a8f','#7fb3cc']:winter?['#86c9d8','#effafc']:['#45bfc4','#e6fbf6'];if(WHU)WHU.wm.uSea.value.set(SEA[0]).lerp(new THREE.Color(SEA[2]),.35);
+    yield;{const SEA=night?['#14306e','#4f6fb8','#2f6f9a']:winter?['#4e8fbf','#cfe8f6','#8fd0e0']:['#155f9e','#6fc3e8','#3fc6c9'],RIV=night?['#2a6a8f','#7fb3cc']:winter?['#86c9d8','#effafc']:T.time==='夕方'?['#6c9ac0','#ffe6a8']:['#45bfc4','#e6fbf6'];if(WHU)WHU.wm.uSea.value.set(SEA[0]).lerp(new THREE.Color(SEA[2]),.35);
       for(const [k,col,flow,op] of [['sea',SEA,false,.86],['river',RIV,true,.74]]){const w=WAT[k];if(!w.top.length)continue;const tx=waterTex(col[0],col[1],flow);
         /* the river's top keeps only a thin sheen (照り返し ×0.30, rougher, no metal, a little more opaque), so its turquoise reads instead of a white glare; it is a little less clear than clean water
            (opacity .94), so the stone under it (the bridge's body, its corner at the abutment, the banks' walls) shows only faintly and no corner under the water reads as a line across the river */
