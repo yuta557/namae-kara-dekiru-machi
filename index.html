@@ -3258,9 +3258,16 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
     /* river banks: dressed stone revetment between water and land */
     yield;L.all.forEach(c=>{if(isW(c))return;const x0=WX(c.i)+.5,z0=WX(c.j)+.5,ty=topY(c);
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const n=C[c.i+a]?.[c.j+b];if(!n||n.t!=='river')return;
-        /* at the island's edge the wall stops .006 short, so its end never shares a plane with the river's side face there */
-        const p=a?[0,1]:[1,0],ep=C[c.i+p[0]]?.[c.j+p[1]]?0:.006,em=C[c.i-p[0]]?.[c.j-p[1]]?0:.006,len=1-ep-em,sx=p[0]*(em-ep)/2,sz=p[1]*(em-ep)/2;
-        box(a?.04:len,ty+.18,a?len:.04,x0+a*.52+sx,-.18,z0+b*.52+sz,'#a8a196');box(a?.07:len,.04,a?len:.07,x0+a*.515+sx,ty-.03,z0+b*.515+sz,'#8e877c')})});
+        /* at the island's edge the wall stops .006 short, so its end never shares a plane with the river's side face there.
+           Where two banks meet, one bank's wall and coping run through the corner and the other's stop against them, so the two never overlap or
+           share a face, and no new joint lies on the cell's edge (where the ground's own faces are): at an outer corner (the river on both sides)
+           the x-side wall runs on .04 and its coping .05 round the corner (no notch) and the z-side coping stops .02 short, at the x-side coping's
+           inner face; at an inner corner (land on both sides of the river) the z-side coping runs on .02 over the corner of the plot beside it
+           and the x-side wall and coping stop at the z-side wall's face and the z-side coping's outer face */
+        const p=a?[0,1]:[1,0],K=e=>{const s=C[c.i+e*p[0]]?.[c.j+e*p[1]],d=C[c.i+a+e*p[0]]?.[c.j+b+e*p[1]];return !s?-1:s.t==='river'&&d&&isW(d)?1:!isW(s)&&d&&!isW(d)?2:0},
+          kp=K(1),km=K(-1),wE=k=>.5+(k<0?-.006:a?(k===1?.04:k===2?-.04:0):0),cE=k=>.5+(k<0?-.006:a?(k===1?.05:k===2?-.05:0):(k===1?-.02:k===2?.02:0)),
+          seg=(lo,hi,h,y,w,o,col)=>box(a?w:hi-lo,h,a?hi-lo:w,x0+a*o+p[0]*(lo+hi)/2,y,z0+b*o+p[1]*(lo+hi)/2,col);
+        seg(-wE(km),wE(kp),ty+.18,-.18,.04,.52,'#a8a196');seg(-cE(km),cE(kp),.04,ty-.03,.07,.515,'#8e877c')})});
 
     /* sea boats (animated): a small sloop lying at anchor. Lofted hull with a pointed bow, flared sides, a sheer that lifts to the bow and a transom stern; deck, cabin, mast and boom. Lying still, its sails are furled (the main in a bundle along the boom, the jib rolled round its stay) and it swings to its anchor with the bow into the wind */
     yield;{const HULLC=['#1f3f6e','#b8332b','#f1ede4','#2d6b55'],sec=x=>{const t=(x+.25)/.5,w=x<-.05?.068+.022*Math.sqrt(Math.max(0,1-((x+.05)/.2)**2)):.09*Math.sqrt(Math.max(0,1-((x+.05)/.3)**2)),top=.065+.03*t*t,bot=-.045*(x<.18?1:Math.max(0,1-(x-.18)/.07))*(.75+.25*Math.sin(Math.PI*Math.min(1,t*1.2)));
