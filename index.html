@@ -1025,7 +1025,7 @@ function render3D(T,on,done){if(R3.ready)R3.make(T,on,done);else R3.pending=[T,o
       add(o.bark,{},B);add(o.twig,{},Tw);add('#eef3f7',{roughness:.95},S)};
     /* evergreen broadleaf (クスノキ・シイ): a dark, lumpy crown of three clumps on a short trunk; the app's snow settles on the tops of the clumps, the sides stay green */
     const ever=(add,q,leaf)=>{const a=q()*6.3;
-      add('#6b5446',{},seg(new V3(),new V3(0,.24,0),.042,.032,6));
+      add('#6b5446',{},seg(new V3(),new V3(0,.35,0),.042,.026,6))/* [parktrunk] up into the crown, whose lowest point is about .27-.30 */;
       add(leaf,{},[lump(.19,1,.95,1,0,.43,0,q),lump(.14,1,.9,1,Math.cos(a)*.075,.36,Math.sin(a)*.075,q),lump(.13,1,.9,1,Math.cos(a+2.4)*.075,.38,Math.sin(a+2.4)*.075,q)])};
     const KIND={D:(add,q)=>bare(add,q,{bark:'#6e5a4b',twig:'#86705f'}),S:(add,q)=>bare(add,q,{bark:'#584640',twig:'#735a4c',cher:true}),E:(add,q)=>ever(add,q,q()<.5?'#3e6b45':'#33593a')};
     const key=(k,sd)=>'wt:'+k+':'+(((sd|0)%4+4)%4),tmpl=(k,sd)=>{const i=((sd|0)%4+4)%4;return regT(key(k,sd),add=>KIND[k](add,rng(i*7919+k.charCodeAt(0)*31+32)))};
@@ -2377,7 +2377,7 @@ const dnDraw=(c,x0,ty,z0)=>{const u=c.use;if(!u)return false;if(DNDOOR.has(c)){c
       [-1,1].forEach(e=>rod([S+e*.032,.14,T-.032],[S+e*.032,.176,T-.032],.004,'#3f86c9',6));rod([S-.036,.18,T-.032],[S+.036,.18,T-.032],.004,'#3f86c9',6);
       [-1,1].forEach(e=>rod([S+e*.025,g,T-.11],[S+e*.025,.14,T-.035],.004,'#3f86c9',6));for(let k=1;k<5;k++){const f=k/5;rod([S-.025,g+(.14-g)*f,T-.11+.075*f],[S+.025,g+(.14-g)*f,T-.11+.075*f],.003,'#f2c230',5)}
       const L=Math.hypot(.125,.22),a=Math.atan2(.125,.22),ch=(w,h,s,y,col)=>put(at(new THREE.BoxGeometry(w,h,L).rotateX(a).translate(0,y,0),S+s,(.13+g)/2,T+.035+.11),col,{},false);
-      ch(.06,.008,0,.004,'#f2c230');[-1,1].forEach(e=>ch(.008,.024,e*.034,.014,'#e0402f'))}
+      {/* [parktrunk] the bed keeps no snow: a mesh of its own (benchG) */const m=new THREE.Mesh(at(new THREE.BoxGeometry(.06,.008,L).rotateX(a).translate(0,.004,0),S,(.13+g)/2,T+.035+.11),mat('#f2c230'));m.receiveShadow=true;benchG(world).add(m)}[-1,1].forEach(e=>ch(.008,.024,e*.034,.014,'#e0402f'))}
     /* the sandbox (砂場): a timber frame round the sand */
     {const S=-.2,T=.17;[-1,1].forEach(e=>{Bx(.24,.03,.02,S,g,T+e*.11,'#b5824e',false);Bx(.02,.028,.2,S+e*.11,g,T,'#a8774a',false)});Bx(.2,.02,.2,S,g,T,'#ecdcb0',false)}
     Bx(.24,.006,.1,.22,g,.23,'#c9c4b6',false);bench(.22,.23,Math.PI,g+.006);return true}
@@ -3718,7 +3718,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           /* the yellow double chute toward the front */
           const C0=[hD+.02,sz+.11],C1=[.09,sz+.4],C2=[.075,sz+.5];
           const run=(P,Q)=>{const dy=Q[0]-P[0],dz=Q[1]-P[1],L=Math.hypot(dy,dz),th=Math.atan2(-dy,dz),cy=(P[0]+Q[0])/2,cz=(P[1]+Q[1])/2;
-            const bt=add(new THREE.BoxGeometry(.19,.016,L+.008),PC.yel,sx,cy,cz,{},true);bt.rotation.x=th;[-1,0,1].forEach(e=>{const w=add(new THREE.BoxGeometry(e?.018:.012,.04,L+.008),PC.yel,sx+e*.094,cy+.02*Math.cos(th),cz+.02*Math.sin(th),{},true);w.rotation.x=th})};
+            const bt=add(new THREE.BoxGeometry(.19,.016,L+.008),PC.yel,sx,cy,cz,{},true);bt.rotation.x=th;/* [parktrunk] the bed keeps no snow */bt.userData.nosnow=1;[-1,0,1].forEach(e=>{const w=add(new THREE.BoxGeometry(e?.018:.012,.04,L+.008),PC.yel,sx+e*.094,cy+.02*Math.cos(th),cz+.02*Math.sin(th),{},true);w.rotation.x=th})};
           run(C0,C1);run(C1,C2);B(.19,.04,.03,PC.yel,sx,GS,sz+.49)}
         /* the A-frame swing set */
         {const wx=.36,wz=-.5,H=.52,hw=.24;[-1,1].forEach(a2=>{rod(wx+a2*hw,GS,wz-.13,wx+a2*hw,H,wz,.013,PC.steel);rod(wx+a2*hw,GS,wz+.13,wx+a2*hw,H,wz,.013,PC.steel)});rod(wx-hw-.02,H,wz,wx+hw+.02,H,wz,.015,PC.steel);
@@ -3812,9 +3812,11 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           band(.95,TOP,.87,.292,SC.seatB,3);band(.87,.292,.856,.286,wht);band(.856,.286,.78,.218,SC.seatY,3,'#ff9a00');band(.78,.218,.772,.214,wht);band(.772,.214,.752,FY,SC.inner)}
         /* track and pitch: only the main lines */
         oval(new THREE.CylinderGeometry(.756,.756,FY-Y0,SG*2),SC.track,(FY+Y0)/2,{roughness:.9,flatShading:false});
-        {const PW=.82,PD=.5,c=document.createElement('canvas');c.width=512;c.height=322;const t=c.getContext('2d');for(let q=0;q<8;q++){t.fillStyle=winter?(q%2?'#f2f5f7':'#eaeff3'):(q%2?SC.pitA:SC.pitB);t.fillRect(q*64,0,64,322)}
+        {const PW=.82,PD=.5,c=document.createElement('canvas');c.width=512;c.height=322;const t=c.getContext('2d');for(let q=0;q<8;q++){t.fillStyle=q%2?SC.pitA:SC.pitB;t.fillRect(q*64,0,64,322)}
           t.strokeStyle='#ffffff';t.lineWidth=4;t.strokeRect(10,10,492,302);t.beginPath();t.moveTo(256,10);t.lineTo(256,312);t.stroke();t.beginPath();t.arc(256,161,40,0,7);t.stroke();[[10,1],[502,-1]].forEach(([x,s])=>{t.strokeRect(s>0?x:x-70,86,70,150);t.strokeRect(s>0?x:x-26,128,26,66)});
           const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;const pm=new THREE.Mesh(new THREE.PlaneGeometry(PW,PD).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:tx,roughness:.9}));pm.position.set(0,FY+.004,CZ);pm.receiveShadow=true;g.add(pm);
+          /* [pitch] in snow the pitch is cleared for play (no snow on the turf); what was pushed off lies in a low bank round it on the track, clear of the goals' nets */
+          if(winter){pm.userData.nosnow=1;const sb=(w,d,h,x,z)=>B(w,h,d,'#f3f6f9',x,FY,z,{},false);[-1,1].forEach(s=>{sb(.88,.012,.012,0,CZ+s*.264);sb(.012,.5,.01,s*.44,CZ)})}
           const net=new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
           [-1,1].forEach(e=>{const gx=e*(PW/2-.008);[-1,1].forEach(s=>B(.007,.05,.007,'#ffffff',gx,FY+.004,CZ+s*.055,{},false));B(.007,.007,.117,'#ffffff',gx,FY+.054,CZ,{},false);add(new THREE.BoxGeometry(.035,.05,.104),net,gx+e*.02,FY+.03,CZ,{},false)})}
         /* floodlights (after real stadium light towers): a grey lattice-like mast on a base; at its top, mounted on the mast's face, a dark lamp rack tilted down toward the pitch, carrying rows of round lamp heads with bright faces and a small service ledge below; the mast stops behind the rack, never through it */
@@ -3838,7 +3840,9 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
               const v=c0[k2],w=c0[(k2+1)%5];t.beginPath();t.moveTo(v[0],v[1]);t.lineTo(X+Math.cos(k2/5*6.283-1.5708)*30,Y+Math.sin(k2/5*6.283-1.5708)*30);t.stroke();
               const m=[X+Math.cos(a)*24.5,Y+Math.sin(a)*24.5];t.beginPath();t.moveTo((v[0]+w[0])/2,(v[1]+w[1])/2);t.lineTo(m[0],m[1]);t.stroke()}
             t.restore();t.strokeStyle='#1c2128';t.lineWidth=2.5;t.beginPath();t.arc(X,Y,R,0,7);t.stroke()}
-          const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;[1,-1].forEach(sd=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.37,.16),new THREE.MeshBasicMaterial({map:tx,color:lit?'#ffffff':'#e6e6e6'}));m.position.set(0,.465,sd*.0205);if(sd<0)m.rotation.y=Math.PI;sb.add(m)})}
+          /* [pitch] the display only on the face turned to the pitch (2.5 mm proud of the case, clear of its face); the back, seen from outside the stadium, is the rear of a real scoreboard: grey painted steel cladding with horizontal ribs inside the dark case's rim */
+          const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;{const m=new THREE.Mesh(new THREE.PlaneGeometry(.37,.16),new THREE.MeshBasicMaterial({map:tx,color:lit?'#ffffff':'#e6e6e6'}));m.position.set(0,.465,.0225);sb.add(m)}
+          SB(.37,.16,.004,'#5b636d',0,.385,-.0225);[.41,.44,.47,.5,.53].forEach(y=>SB(.36,.005,.004,'#4b525b',0,y-.0025,-.0265))}
         /* entrance: a white block between two tall piers, glass doors, a canopy and the name on a blue board */
         {const ez=CZ+RZ+.02;/* front of the oval */B(.46,.3,.2,wht,0,Y0,ez-.04,WE);[-1,1].forEach(s=>B(.08,TOP-Y0+.02,.22,wht,s*.27,Y0,ez-.04,WE));const fz=ez+.06;
           add(new THREE.BoxGeometry(.3,.15,.006),lit?mix(winLit,'#ffffff',.15)/* the entrance always stays lit */:SC.door,0,Y0+.012+.075,fz+.004,lit?emis:{roughness:.25},false);for(let q=-2;q<=2;q++)B(.012,.15,.008,wht,q*.075,Y0+.012,fz+.006,{},false);B(.32,.012,.06,'#e2e4e9',0,Y0,fz+.03,{},false);
@@ -5925,8 +5929,20 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           SG=night?[glass,{roughness:.2}]:[gl,go],SGD=(c,o)=>lit&&c===winLit?[glass,{roughness:.05,metalness:.3}]:[c,o];if(lit)g.userData.allLit=1;/* so the town's dusk/night step that turns about half of a landmark's lit panes off leaves the school's on */
         /* schoolyard */
         add(new THREE.BoxGeometry(1.98,.02,1.98),'#ecd5ab',0,.01,0,{},false);
-        const trk=new THREE.RingGeometry(.29,.31,48);trk.scale(1.75,1,1);trk.rotateX(-Math.PI/2);add(trk,'#ffffff',0,.022,.42,{},false);
-        add(new THREE.BoxGeometry(.012,.002,.6),'#ffffff',0,.022,.42,{},false);
+        /* [pitch] the lime lines (石灰の白線) of a junior football pitch (少年サッカー・8人制) on the yard: touchlines and goal lines (the goals stand on them), the halfway line, the centre circle and spot,
+           penalty and goal areas, penalty spots and arcs, corner arcs; drawn on one see-through sheet just above the earth, not in snow (the snow covers them, as it covered the old lines) */
+        if(!winter){const TR=0,X0=TR?-.95:-.66,X1=-X0,ZA=TR?-.12:.1,ZB=TR?.92:.74,PX=800,c=document.createElement('canvas');c.width=Math.round((X1-X0)*PX);c.height=Math.round((ZB-ZA)*PX);
+          const t=c.getContext('2d'),X=x=>(x-X0)*PX,Z=z=>(z-ZA)*PX,LW=.012*PX,ZC=.42,HL=.29,L=.62;
+          t.strokeStyle=t.fillStyle='rgba(251,250,245,.95)';t.lineWidth=LW;
+          const rect=(x0,z0,x1,z1)=>t.strokeRect(X(x0),Z(z0),(x1-x0)*PX,(z1-z0)*PX),arc=(x,z,r,a0,a1)=>{t.beginPath();t.arc(X(x),Z(z),r*PX,a0,a1);t.stroke()},dot=(x,z)=>{t.beginPath();t.arc(X(x),Z(z),.008*PX,0,7);t.fill()};
+          if(TR)[.5,.46,.42].forEach(r=>{const s=.41,zc=.4;t.beginPath();t.moveTo(X(-s),Z(zc-r));t.lineTo(X(s),Z(zc-r));t.arc(X(s),Z(zc),r*PX,-Math.PI/2,Math.PI/2);t.lineTo(X(-s),Z(zc+r));t.arc(X(-s),Z(zc),r*PX,Math.PI/2,Math.PI*1.5);t.stroke()});
+          rect(-L,ZC-HL,L,ZC+HL);t.beginPath();t.moveTo(X(0),Z(ZC-HL));t.lineTo(X(0),Z(ZC+HL));t.stroke();arc(0,ZC,.085,0,7);dot(0,ZC);
+          [-1,1].forEach(s=>{const gl=s*L;rect(Math.min(gl,gl-s*.15),ZC-.2,Math.max(gl,gl-s*.15),ZC+.2);rect(Math.min(gl,gl-s*.055),ZC-.15,Math.max(gl,gl-s*.055),ZC+.15);
+            const px=gl-s*.11,a=Math.acos(.04/.085);dot(px,ZC);arc(px,ZC,.085,s>0?Math.PI-a:-a,s>0?Math.PI+a:a);
+            t.save();t.beginPath();t.rect(X(-L),Z(ZC-HL),2*L*PX,2*HL*PX);t.clip();[ZC-HL,ZC+HL].forEach(z=>arc(gl,z,.02,0,7));t.restore()});
+          const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
+          const lm=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,ZB-ZA).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:tx,transparent:true,depthWrite:false,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+          lm.position.set((X0+X1)/2,.0235,(ZA+ZB)/2);lm.receiveShadow=true;g.add(lm)}
         /* main block */
         add(new THREE.BoxGeometry(BW,3*FH+.04,BD),wall,0,(3*FH+.04)/2,BZ);
         add(new THREE.BoxGeometry(BW+.04,.06,BD+.04),'#e6e0d6',0,3*FH+.07,BZ);add(new THREE.BoxGeometry(BW-.06,.02,BD-.06),'#d3d9de',0,3*FH+.1,BZ,{},false);
@@ -5958,9 +5974,26 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
             [.14,.06].forEach(py=>add(new THREE.BoxGeometry(ux?r1-r0:.012,.012,uz?r1-r0:.012),FC,x0+ux*rc,py,z0+uz*rc,{},false));for(let u=1;u<n;u++)fpost(x0+ux*L*u/n,z0+uz*L*u/n,.018)};
         [-1,1].forEach(sx=>{const fx=sx*.975;fpost(fx,fzz,.024);fpost(fx,-.03,.024);frun(fx,fzz,sx*.26,fzz,.012,.035);frun(fx,fzz,fx,-.03,.012,.012)});
         [-.26,.26].forEach(px=>{add(new THREE.BoxGeometry(.07,.24,.07),'#ddd7cb',px,.12,fzz);add(new THREE.BoxGeometry(.09,.02,.09),'#9d968a',px,.25,fzz)});
-        /* goals, bars, flagpole, cherry tree */
-        [-1,1].forEach(sx=>{const gx=sx*.62,o={};add(new THREE.BoxGeometry(.012,.12,.012),'#ffffff',gx,.08,.3,o);add(new THREE.BoxGeometry(.012,.12,.012),'#ffffff',gx,.08,.54,o);add(new THREE.BoxGeometry(.012,.012,.25),'#ffffff',gx,.14,.42,o);
-          add(new THREE.BoxGeometry(.004,.11,.24),'#ffffff',gx+sx*.04,.08,.42,{transparent:true,opacity:.45},false)});
+        /* [pitch] goals after the white steel school goals (学校の校庭のサッカーゴール): round posts and crossbar, a short top bar and a rear stay down to a ground frame on each side, a ground bar across the back,
+           the net hung from the crossbar over the top bars and down the stays to the ground frame (a white mesh, see-through), two sandbags laid on the back bar (転倒防止の砂袋); the mouth faces the middle of the yard */
+        {const NT=.012,R=.0055,YB=.02,YT=.14,DT=.03,DG=.075,YG=YB+R*.7,Z0=.3,Z1=.54,up=new THREE.Vector3(0,1,0);
+          const nc=document.createElement('canvas');nc.width=nc.height=64;{const t=nc.getContext('2d');t.fillStyle='rgba(255,255,255,.1)';t.fillRect(0,0,64,64);t.fillStyle='#ffffff';t.fillRect(0,0,64,5);t.fillRect(0,0,5,64)}
+          const ntx=new THREE.CanvasTexture(nc);ntx.wrapS=ntx.wrapT=THREE.RepeatWrapping;ntx.colorSpace=THREE.SRGBColorSpace;ntx.anisotropy=4;
+          const netM=new THREE.MeshStandardMaterial({map:ntx,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.9});
+          const rod=(a,b,n=8)=>{const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b),m=add(new THREE.CylinderGeometry(R,R,A.distanceTo(Bv),n),'#f4f5f2',(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,{flatShading:false});m.quaternion.setFromUnitVectors(up,Bv.sub(A).normalize())},
+            knot=p=>add(new THREE.SphereGeometry(R,8,6),'#f4f5f2',...p,{flatShading:false});
+          [-1,1].forEach(sx=>{const gx=sx*.62,xt=gx+sx*DT,xg=gx+sx*DG,pos=[],uv=[];
+            const quad=(P,U)=>[0,1,2,0,2,3].forEach(i=>{pos.push(...P[i]);uv.push(...U[i])}),
+              sl=Math.hypot(DG-DT,YT-YB);
+            [Z0,Z1].forEach(z=>{rod([gx,YB-.005,z],[gx,YT-.0035,z])/* the post's top ends inside the crossbar, below the net's top */;rod([gx,YT,z],[xt,YT,z]);rod([xt,YT,z],[xg,YG,z]);rod([gx,YG,z],[xg,YG,z]);knot([xt,YT,z]);knot([xg,YG,z]);
+              quad([[gx,YB,z],[gx,YT,z],[xt,YT,z],[xg,YB,z]],[[0,0],[0,(YT-YB)/NT],[DT/NT,(YT-YB)/NT],[DG/NT,0]])});
+            rod([gx,YT,Z0-R],[gx,YT,Z1+R],12);rod([xg,YG,Z0+.003],[xg,YG,Z1-.003],12)/* its ends inside the corner knots, off the side nets */;/* the bars across (12 sides) never share a face's plane with the bars front to back (8) */
+            quad([[gx,YT,Z0],[gx,YT,Z1],[xt,YT,Z1],[xt,YT,Z0]],[[0,0],[(Z1-Z0)/NT,0],[(Z1-Z0)/NT,DT/NT],[0,DT/NT]]);
+            quad([[xt,YT,Z0],[xt,YT,Z1],[xg,YB,Z1],[xg,YB,Z0]],[[0,0],[(Z1-Z0)/NT,0],[(Z1-Z0)/NT,sl/NT],[0,sl/NT]]);
+            const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ng.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ng.computeVertexNormals();
+            const nm=new THREE.Mesh(ng,netM);nm.receiveShadow=true;g.add(nm);
+            [Z0+.035,Z1-.035].forEach(z=>add(new THREE.SphereGeometry(1,10,6).scale(.014,.011,.026),'#b9a67c',xg,YB+.004,z,{flatShading:false}))})}
+        /* bars, cherry tree */
         for(let u=0;u<3;u++){const bx=-.85+u*.1,h=.08+u*.03;[-.05,.05].forEach(dz=>add(new THREE.CylinderGeometry(.006,.006,h,5),'#8b929a',bx,h/2+.02,-.18+dz));add(new THREE.CylinderGeometry(.004,.004,.1,5).rotateX(Math.PI/2),'#c0c6cc',bx,h+.02,-.18)}
         /* no flagpole */
         [[-.86,.85],[.86,.85]].forEach(([px,pz],k)=>{const col=T.season==='春'||winter?'#f38db3':T.season==='秋'?'#e08a3a':'#5aa35a',tm=treeM(col,77+k,.48);if(tm){tm.position.set(px,0,pz);g.add(tm)}})}
@@ -6426,7 +6459,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       {const poleM=mat('#9aa1aa',{metalness:.35,roughness:.5}),bodyM=mat('#b8bfc8',{metalness:.2,roughness:.55}),backM=mat('#2f3540'),hoodM=new THREE.MeshStandardMaterial({color:'#aeb5bf',side:THREE.DoubleSide,roughness:.6}),
         btnM=mat('#e8c33a');['r','g'].forEach(k=>['i','j'].forEach(a=>{LMAT['p'+a+k]=new THREE.MeshStandardMaterial({color:'#2b2e33',emissive:k==='r'?'#ff2a14':'#00c9a7',emissiveIntensity:0,roughness:.4})}));
         const hoodG=new THREE.CylinderGeometry(.023,.023,.03,10,1,true,Math.PI/2,Math.PI).rotateX(Math.PI/2),M3=(g,m,x,y,z,p=null)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
-        SIG.forEach(c=>{const cx=WX(c.i)+.5,cz=WX(c.j)+.5,y=topY(c);DIR.forEach(([hx,hz],d)=>{if(!link(c,opp(d)))return;const lx=hz,lz=-hx,px=cx+hx*.58+lx*.47,pz=cz+hz*.58+lz*.47,a=ax(d);/* the pole stands on the far-left kerb past the crossing, off the carriageway, and the arm reaches over the lane */
+        SIG.forEach(c=>{const cx=WX(c.i)+.5,cz=WX(c.j)+.5,y=topY(c);DIR.forEach(([hx,hz],d)=>{if(!link(c,opp(d)))return;const lx=hz,lz=-hx,st=!link(c,d),fa=st?.41:.58,la=st?.45:.47,px=cx+hx*fa+lx*la,pz=cz+hz*fa+lz*la,a=ax(d);/* the pole stands on the far-left kerb past the crossing, off the carriageway, and the arm reaches over the lane; on the stem of a T (no road ahead) that corner is the plot across the street, so there it stands on the junction's own corner slab, .04 behind the kerb, clear of the shop front and its awning */
           const g=new THREE.Group();g.position.set(px,y+.035,pz);g.rotation.y=Math.atan2(-hx,-hz);world.add(g);g.userData.rvStill=1;
           M3(new THREE.CylinderGeometry(.013,.017,.66,8).translate(0,.33,0),poleM,0,0,0,g);M3(SPH(.015,8,6),poleM,0,.66,0,g);
           M3(new THREE.CylinderGeometry(.008,.009,.27,6).rotateZ(Math.PI/2),poleM,.135,.6,0,g);
