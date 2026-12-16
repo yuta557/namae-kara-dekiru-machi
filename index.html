@@ -4386,7 +4386,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           anim.push(t=>{tr.rotation.z=.2+Math.sin(t*.0015)*.25;ears.forEach((m,i)=>m.rotation.y=(i?1:-1)*(1.2+Math.sin(t*.003)*.2))})}
         }
         /* duck pond with ducks bobbing */
-        {B(.62,.034,.5,'#d9cbb0',.52,0,.5,{},false);add(new THREE.CylinderGeometry(.24,.24,.01,28).scale(1,1,.8),new THREE.MeshStandardMaterial({color:night?'#3a5f9a':'#6fc3e8',roughness:.1}),.52,.07,.5,{},false);
+        {B(.62,.034,.5,'#d9cbb0',.52,0,.5,{},false);add(new THREE.CylinderGeometry(.24,.24,.01,28).scale(1,1,.8),new THREE.MeshStandardMaterial({color:night?'#3a5f9a':'#6fc3e8',roughness:.45}),.52,.07,.5,{},false);
           const dk=[];for(let q=0;q<3;q++){const d=new THREE.Group();d.position.set(.45+q*.08,.075,.45+q*.05);g.add(d);part(d,SPH(.02,8,6).scale(1.3,.8,1),'#ffffff',0,.01,0);part(d,SPH(.012,8,6),'#ffffff',.02,.03,0);part(d,new THREE.ConeGeometry(.005,.015,5).rotateZ(-Math.PI/2),'#ff9f1c',.035,.03,0);dk.push(d)}
           anim.push(t=>dk.forEach((d,q)=>{const a=t*.0004+q*2.1;d.position.x=.52+Math.cos(a)*.13;d.position.z=.5+Math.sin(a)*.1;d.rotation.y=-a}))}
         tree(-.85,.85,.4);tree(.85,.88,.38);person(-.06,.3,'#ff922b');person(.08,-.1,'#4dabf7',.8);person(.14,.62,'#e86f9a')}
@@ -4413,7 +4413,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const f=new THREE.Mesh(new THREE.PlaneGeometry(.22,.075),new THREE.MeshStandardMaterial({map:tx,roughness:.8}));f.position.set(0,.27,.0075);h.add(f)};
         const tuft=(px,pz,s=1)=>{if(winter||underCrown([[.66,-1.02,.26]]/* the acacia */,px,pz))return;const q=rng(Math.round(px*977+pz*331));for(let k=0;k<5;k++){const a=k/5*6.283+q(),m=add(new THREE.ConeGeometry(.012*s,.07*s*(.7+q()*.5),4),'#5fae4a',px+Math.cos(a)*.02*s,.04+.03*s,pz+Math.sin(a)*.02*s,{flatShading:true});m.rotation.set(Math.cos(a)*.3,0,Math.sin(a)*.3)}};
         const rock=(px,pz,s,ry=0,c=rockC)=>{const m=add(new THREE.DodecahedronGeometry(s,0).scale(1.3,.75,1),c,px,.03+s*.45,pz,{flatShading:true,roughness:.95});m.rotation.y=ry;return m};
-        const pool=(px,pz,rx,rz,col)=>{add(new THREE.CylinderGeometry(1,1,.03,40).scale(rx+.03,1,rz+.03),winter?'#e8edf1':'#e9dfcb',px,.045,pz,{},false);add(new THREE.CylinderGeometry(1,1,.01,40).scale(rx,1,rz),new THREE.MeshStandardMaterial({color:night?'#2d5a78':col,roughness:.15,metalness:0}),px,.058,pz,{},false)};
+        const pool=(px,pz,rx,rz,col)=>{add(new THREE.CylinderGeometry(1,1,.03,40).scale(rx+.03,1,rz+.03),winter?'#e8edf1':'#e9dfcb',px,.045,pz,{},false);add(new THREE.CylinderGeometry(1,1,.01,40).scale(rx,1,rz),new THREE.MeshStandardMaterial({color:night?'#2d5a78':col,roughness:.45,metalness:0}),px,.058,pz,{},false)};
 
         /* the animals, drawn after picture-book and low-poly illustration conventions: chunky rounded masses, a big head, and each species' telling feature exaggerated; each faces +x and stands on y=0 */
         const M=c=>mat(c,{flatShading:false,roughness:.8});
