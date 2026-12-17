@@ -4633,10 +4633,11 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
       else if(k==='zoo'&&T.fx.has('small')){/* petting farm (the small village's zoo); was the zoo: an entrance gate with a sign, a path inside, paddocks behind low fences with horses, a giraffe and an elephant, a duck pond, visitors */
         B(1.92,.03,1.92,grass,0,0,0,{},false);B(.32,.035,1.9,'#e2d6bd',0,0,0,{},false);B(1.9,.035,.28,'#e2d6bd',0,0,.05,{},false);
         [-1,1].forEach(e=>{CY(.035,.04,.395,8,'#8a5a3a',e*.2,.03,.86)});B(.5,.1,.05,'#8a5a3a',0,.42,.86);const farm=T.fx.has('small');sign(farm?'ふれあいぼくじょう':'どうぶつえん','#3f8f45','#ffffff',farm?.52:.42,.08,0,.47,.89);
-        const fence=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(2,Math.round(L/.14));for(let q=0;q<=n;q++){const f=q/n;CY(.008,.008,.1,5,'#d9cbb0',x0+(x1-x0)*f,.03,z0+(z1-z0)*f)}
+        const fence=(x0,z0,x1,z1,s=0)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(2,Math.round(L/.14));for(let q=s;q<=n;q++){const f=q/n;CY(.008,.008,.1,5,'#d9cbb0',x0+(x1-x0)*f,.03,z0+(z1-z0)*f)}
           [.07,.11].forEach(y=>rod(x0,y,z0,x1,y,z1,.006,'#d9cbb0'))};
         const pen=(cx,cz,w,d,gc)=>{B(w,.034,d,gc,cx,0,cz,{},false);fence(cx-w/2,cz-d/2,cx+w/2,cz-d/2);fence(cx-w/2,cz+d/2,cx+w/2,cz+d/2);fence(cx-w/2,cz-d/2,cx-w/2,cz+d/2);fence(cx+w/2,cz-d/2,cx+w/2,cz+d/2)};
-        pen(-.52,-.5,.72,.66,'#c9b27a');pen(.52,-.5,.72,.66,'#bfa57a');pen(-.52,.5,.72,.62,winter?'#eef2f6':'#7fbf5a');
+        pen(-.52,-.5,.72,.66,'#c9b27a');pen(.52,-.5,.72,.66,'#bfa57a');/* [barn2] the pasture is the strip between the barn's east side and the path; its fence runs in one line from the barn's back corner round to its front, each post once. BN: the barn's centre x and z, its width across x and length along z */
+        const BN={x:-.71,z:.54,W:.42,D:.66},bE=BN.x+BN.W/2;B(-.16-bE,.034,.62,winter?'#eef2f6':'#7fbf5a',(bE-.16)/2,0,.5,{},false);fence(bE+.016,.19,-.16,.19);fence(-.16,.19,-.16,.81,1);fence(-.16,.81,bE+.016,.81,1);
         /* simple animals from rounded parts; each one grazes or swings its trunk */
         const part=(gr,geo,c,x,y,z,o)=>{const m=new THREE.Mesh(geo,mat(c,Object.assign({flatShading:false,roughness:.8},o||{})));m.position.set(x,y,z);m.castShadow=true;gr.add(m);return m};
         const legs=(gr,c,xs,zs,h,r)=>xs.forEach(x=>zs.forEach(z=>part(gr,new THREE.CylinderGeometry(r,r*.9,h,6),c,x,h/2,z)));
@@ -4725,8 +4726,78 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           const fd=new THREE.Group();fd.userData.nosnow=1;g.add(fd);hMesh(fd,G).receiveShadow=true};
         const hq=rng(T.seed^0x40e);feed(HV.coats.map((c,i)=>horse(...[[-.68,-.66,.4],[-.34,-.62,2.6],[-.52,-.34,0]][i],c,i*2)));
         /* petting farm: a red barn, sheep and goats instead of the giraffe and elephant */
-        if(farm){/* petting farm: a small red barn in the pasture, sheep and goats in the sandy pen */const bx=-.66,bz=.6;B(.3,.2,.22,'#b8322a',bx,.034,bz);
-          {const rf=new THREE.CylinderGeometry(.13,.13,.34,3,1);rf.rotateZ(Math.PI/2);rf.rotateX(Math.PI/6);rf.scale(.94,.5,.95);add(rf,'#f2efe6',bx,.3,bz)}B(.1,.13,.008,'#f2efe6',bx,.034,bz-.114);[-1,1].forEach(e=>rod(bx-.05,.04+(e>0?0:.12),bz-.118,bx+.05,.04+(e>0?.12:0),bz-.118,.004,'#f2efe6'));
+        if(farm){/* petting farm: a barn by the pasture, sheep and goats in the sandy pen */
+          /* [barn2] the barn at the animals' scale: a horse's withers (130 cm) stand .138 high here, so 1 m is about .106. 案2: a dark clapboard gable barn under a red tin roof, with a lean-to on the pasture side.
+             It stands on the lawn on a concrete footing; the walls are one prism extruded from the cross-section pf (so the gables are walls too); the roof is one plate
+             bent over pf, its underside 1 mm into the wall tops, over the eaves (eo) and both gables (go), with standing seams and a cap over every bend.
+             Trim, door panels, glass, concrete, timber and iron are one mesh each. Things on a wall are made facing -z at z=0 (u across, y up) and turned onto it with on(). */
+          {const bg=new THREE.Group();bg.position.set(BN.x,.03,BN.z);g.add(bg);
+            const W=BN.W,D=BN.D,hf=.016,eo=.03,go=.025,rt=.012,pf=[[-.21,.34],[0,.55],[.21,.34]]/* eaves 3.2 m, a 45° roof, the ridge 5.2 m */,RS=.035,
+              C={wall:'#4a3a2d',trim:'#a3896b',door:'#5d4734',roof:'#94402e',wood:'#6a5240'},
+              /* ledged and braced plank doors: a middle ledge, a brace in each half, the joints between the planks */
+              dress=(f,cx,yb,iw,ih,z)=>{const h2=(ih-.011)/2,L=Math.hypot(iw,h2)-.006;TR.push(on(f,Bx(iw,.011,.004,cx,yb+ih/2,z-.0005)));
+                [0,1].forEach(k=>TR.push(on(f,Bx(L,.009,.003,cx,yb+k*(h2+.011)+h2/2,z,Math.atan2(h2,iw)))));for(let x=cx-iw/2+.02;x<cx+iw/2-.01;x+=.02)DK.push(on(f,Bx(.0015,ih,.001,x,yb+ih/2,z+.0013)))},
+              /* clapboard (下見板): a board edge every 21 cm up each wall, stopped inside the trim and round the openings */
+              siding=()=>[0,1,2,3].forEach(f=>{const g2=f<2;for(let y=hf+.02;y<(g2?pf[1][1]:Hw)-.02;y+=.022){const hw=g2?(y<Hw?W/2-.01:W/2*(pf[1][1]-y)/(pf[1][1]-Hw)-.018):D/2-.01;if(hw<.02)continue;
+                let s=[[-hw,hw]];OP[f].forEach(([a,b,y0,y1])=>{if(y+.003<y0||y-.003>y1)return;s=s.flatMap(([p,q])=>[[p,Math.min(q,a)],[Math.max(p,b),q]].filter(([p,q])=>q-p>.012))});
+                s.forEach(([p,q])=>WL.push(on(f,Bx(q-p,.005,.003,(p+q)/2,y,-.0012))))}}),Hw=pf[0][1],
+              nrm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);return [-dy/l,dx/l]},
+              off=(L,d)=>L.map((p,i)=>{const n=L.length-1,a=nrm(L[Math.max(0,i-1)],L[Math.max(1,i)]),b=nrm(L[Math.min(i,n-1)],L[Math.min(i+1,n)]),m=[a[0]+b[0],a[1]+b[1]],k=d/(m[0]*a[0]+m[1]*a[1]);return [p[0]+m[0]*k,p[1]+m[1]*k]}),
+              ext=(L,e)=>{const n=L.length-1,u=(a,b)=>{const l=Math.hypot(a[0]-b[0],a[1]-b[1]);return [a[0]+(a[0]-b[0])/l*e,a[1]+(a[1]-b[1])/l*e]};return [u(L[0],L[1]),...L.slice(1,n),u(L[n],L[n-1])]},
+              band=(L,d0,d1)=>[...off(L,d0),...off(L,d1).reverse()],
+              X=(P,z0,z1)=>new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p=>new THREE.Vector2(...p))),{depth:z1-z0,bevelEnabled:false}).translate(0,0,z0),
+              Bx=(w,h,d,x,y,z,rz=0)=>new THREE.BoxGeometry(w,h,d).rotateZ(rz).translate(x,y,z),
+              /* the height of a polyline (x rising) at u; a point d along it from point i toward point j */
+              hp=(L,u)=>{for(let i=0;;i++)if(u<=L[i+1][0]||i+2===L.length)return L[i][1]+(L[i+1][1]-L[i][1])*(u-L[i][0])/(L[i+1][0]-L[i][0])},
+              along=(L,i,j,d)=>{const a=L[i],b=L[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return [a[0]+(b[0]-a[0])*d/l,a[1]+(b[1]-a[1])*d/l]},
+              /* faces: 0 the back gable (to the path and the horses), 1 the front gable (to the street), 2 the east wall (to the pasture), 3 the west wall */
+              FA=[[0,0,-D/2],[Math.PI,0,D/2],[-Math.PI/2,W/2,0],[Math.PI/2,-W/2,0]],on=(f,q)=>q.rotateY(FA[f][0]).translate(FA[f][1],0,FA[f][2]),
+              WL=[],TR=[],DP=[],RF=[],GL=[],CN=[],DK=[],WD=[],MT=[],OP=[[],[],[],[]]/* what the siding keeps clear of on each face: [u0,u1,y0,y1] */,
+              put=(G,c)=>{const m=new THREE.Mesh(BGU.mergeGeometries(G.map(q=>q.index?q.toNonIndexed():q)),c.isMaterial?c:mat(c));m.castShadow=m.receiveShadow=true;bg.add(m)},
+              /* a seam every RS along a roof plate over the line L (its own thickness th), and a cap over each bend */
+              seams=(L,th,z0,z1)=>{for(let z=z0+.016;z<z1-.012;z+=RS)RF.push(X(band(ext(L,-.004),th-.002,th+.003),z-.002,z+.002));
+                for(let i=1;i+1<L.length;i++)RF.push(X(band([along(L,i,i-1,.028),L[i],along(L,i,i+1,.028)],th-.002,th+.0055),z0-.002,z1+.002))},
+              /* a framed door, panel 6 mm thick with its back at z0, frame boards over it; dress() puts its braces on */
+              fdoor=(f,cu,y0,w,h,z0)=>{const fw=.011;DP.push(on(f,Bx(w-.004,h-.004,.006,cu,y0+h/2,z0-.003)));
+                [[cu-w/2+fw/2,y0+h/2,fw,h],[cu+w/2-fw/2,y0+h/2,fw,h],[cu,y0+fw/2,w-2*fw,fw],[cu,y0+h-fw/2,w-2*fw,fw]].forEach(([x,y,a,b])=>TR.push(on(f,Bx(a,b,.004,x,y,z0-.008))));
+                dress(f,cu,y0+fw,w-2*fw,h-2*fw,z0-.0075)},
+              /* a concrete ramp from the footing down to the ground before a doorway */
+              ramp=(f,cu,w)=>CN.push(on(f,new THREE.ExtrudeGeometry(new THREE.Shape([[0,-.004],[.075,-.004],[.075,.0004],[.008,hf-.0006],[0,hf-.0006]].map(p=>new THREE.Vector2(...p))),{depth:w,bevelEnabled:false}).rotateY(Math.PI/2).translate(cu-w/2,0,0))),
+              /* a pair of sliding doors (引き戸) hung from a track twice their width, closed or slid apart onto the wall (the doorway dark behind) */
+              sdoor=(f,cu,w,h,open)=>{const lw=w/2;[-1,1].forEach(e=>fdoor(f,cu+e*(lw/2+(open?lw:0)),hf,lw,h,-.003));
+                TR.push(on(f,Bx(2*w+.012,.016,.012,cu,hf+h+.01,-.005)),on(f,Bx(2*w+.02,.004,.018,cu,hf+h+.02,-.008)));if(open)DK.push(on(f,Bx(w-.004,h-.002,.002,cu,hf+h/2-.001,-.0005)));ramp(f,cu,w+.03);
+                OP[f].push(open?[cu-w-.003,cu+w+.003,0,hf+h]:[cu-lw-.003,cu+lw+.003,0,hf+h],[cu-w-.016,cu+w+.016,hf+h-.002,hf+h+.024])},
+              /* a cased opening: side and head boards and a sill */
+              cas=(f,u,y0,w,h)=>{const c=.01;[[u-w/2-c/2,y0+h/2,c,h+2*c],[u+w/2+c/2,y0+h/2,c,h+2*c],[u,y0+h+c/2,w,c]].forEach(([x,y,a,b])=>TR.push(on(f,Bx(a,b,.005,x,y,-.0015))));
+                TR.push(on(f,Bx(w+2*c+.008,.007,.011,u,y0-.0035,-.0045)));OP[f].push([u-w/2-c-.006,u+w/2+c+.006,y0-.009,y0+h+c+.002])},
+              win=(f,u,y0,w,h)=>{GL.push(on(f,Bx(w,h,.002,u,y0+h/2,-.0005)));cas(f,u,y0,w,h);TR.push(on(f,Bx(.003,h,.002,u,y0+h/2,-.002)),on(f,Bx(w,.003,.002,u,y0+h/2,-.002)))},
+              /* a louvred vent: a dark opening behind sloping slats */
+              louv=(f,u,y0,w,h)=>{DK.push(on(f,Bx(w,h,.002,u,y0+h/2,-.0005)));cas(f,u,y0,w,h);for(let y=y0+.008;y<y0+h-.004;y+=.013)TR.push(on(f,new THREE.BoxGeometry(w,.0035,.009).rotateX(-.5).translate(u,y,-.004)))},
+              /* the hay hoist: a beam out of the front gable's peak, past the roof, with a pulley, a rope and a hook */
+              hoist=y=>{WD.push(on(1,Bx(.016,.016,.1,0,y,-.03)));MT.push(on(1,new THREE.CylinderGeometry(.009,.009,.005,12).rotateZ(Math.PI/2).translate(0,y-.016,-.068)),
+                on(1,new THREE.CylinderGeometry(.0012,.0012,.07,5).translate(0,y-.052,-.077)),on(1,new THREE.TorusGeometry(.0045,.0012,5,8,Math.PI).rotateZ(Math.PI).translate(-.0045,y-.087,-.077)))};
+            /* night: the windows glow only a little */
+            const gm=night?mat('#5b4a33',{emissive:'#ffb45e',emissiveIntensity:.2}):T.time==='夕方'?mat('#4a4438',{emissive:'#ffb45e',emissiveIntensity:.08}):mat('#2f3a3c',{roughness:.35});
+            CN.push(Bx(W+.012,hf+.004,D+.012,0,(hf-.004)/2,0));WL.push(X([[-W/2,hf-.002],[W/2,hf-.002],...pf.slice().reverse()],-D/2,D/2));
+            [-1,1].forEach(e=>{TR.push(X(band(pf,-.0135,.003),e<0?-D/2-.0095:D/2-.002,e<0?-D/2+.002:D/2+.0095));[-1,1].forEach(s=>TR.push(Bx(.016,Hw-hf+.001,.016,s*W/2,(Hw+hf-.001)/2,e*D/2)))});
+            RF.push(X(band(ext(pf,eo),-.001,rt),-D/2-go,D/2+go));seams(ext(pf,eo),rt,-D/2-go,D/2+go);
+            /* front: the sliding doors shut, the hayloft door and the hoist over it; back: the doors slid open onto the path, a louvred vent above; west: three windows */
+            sdoor(1,0,.18,.26,0);fdoor(1,0,.37,.1,.105,0);OP[1].push([-.058,.058,.365,.48]);hoist(.507);sdoor(0,0,.18,.26,1);louv(0,0,.36,.07,.07);[-.2,0,.2].forEach(u=>win(3,u,.17,.065,.065));
+            /* a ventilating monitor (越屋根) astride the ridge, its foot 6 mm under the roof: louvred sides under a little roof of its own */
+            {const a=.055,Lz=.3,T2=off(pf,rt),ye=hp(T2,0)+.03,mp=[[-a,ye],[0,ye+a],[a,ye]];
+              WL.push(X([[-a,hp(T2,-a)-.006],...mp,[a,hp(T2,a)-.006],[0,hp(T2,0)-.006]],-Lz/2,Lz/2));RF.push(X(band(ext(mp,.022),-.001,.009),-Lz/2-.018,Lz/2+.018));seams(ext(mp,.022),.009,-Lz/2-.018,Lz/2+.018);
+              [-1,1].forEach(e=>{TR.push(X(band(mp,-.008,.002),e<0?-Lz/2-.007:Lz/2-.002,e<0?-Lz/2+.002:Lz/2+.007));const y0=hp(T2,a)+.006,y1=ye-.006;DK.push(Bx(.002,y1-y0,Lz-.03,e*(a+.0005),(y0+y1)/2,0));
+                for(let y=y0+.006;y<y1-.003;y+=.011)TR.push(new THREE.BoxGeometry(.008,.003,Lz-.03).rotateZ(-e*.5).translate(e*(a+.003),y,0))})}
+            /* the lean-to (下屋) on the east side, open to the pasture: a roof from under the eaves on a beam and three posts on stone pads, with knee braces;
+               under it straw on the ground, a door into the barn and a manger of hay */
+            {const ld=.13,y0=.285,y1=.232,z0=-.32,z1=.25,s=(y0-y1)/ld,L=[[W/2-.004,y0+s*.004],[W/2+ld+.022,y1-s*.022]],xp=W/2+ld-.008,yu=y0-s*(xp-W/2)-.0011*Math.hypot(1,s),yb=yu+.005-.018,HY=[];
+              RF.push(X(band(L,-.001,.01),z0-.015,z1+.015));seams(L,.01,z0-.015,z1+.015);WD.push(Bx(.016,.018,z1-z0,xp,yb+.009,(z0+z1)/2));
+              [z0+.008,(z0+z1)/2,z1-.008].forEach(zp=>{CN.push(Bx(.026,.012,.026,xp,.004,zp));WD.push(Bx(.016,yb+.002-.009,.016,xp,(yb+.002+.009)/2,zp));
+                [-1,1].forEach(e=>{if(Math.abs(zp+e*.03-(z0+z1)/2)<(z1-z0)/2)WD.push(new THREE.BoxGeometry(.008,.008,.046).rotateX(-e*Math.PI/4).translate(xp,yb-.015,zp+e*.015))})});
+              HY.push(Bx(ld-.004,.0035,z1-z0-.01,W/2+ld/2,.0055,(z0+z1)/2));fdoor(2,.13,hf,.085,.2,0);OP[2].push([.083,.177,0,hf+.2]);
+              WD.push(Bx(.034,.05,.22,W/2+.017,.029,-.15));HY.push(Bx(.026,.012,.21,W/2+.017,.054,-.15));put(HY,'#c9b25c')}
+            siding();
+            [[WL,C.wall],[TR,C.trim],[DP,C.door],[RF,C.roof],[CN,'#b3aea4'],[DK,'#2a211b'],[WD,C.wood],[MT,'#34373a'],[GL,gm]].forEach(([G,c])=>put(G,c))}
           const SV={"b":[0.065,0.03,0.029,0.035,0.064],"w":[110,0.012,0.006],"l":[0.036,-0.039,0.0145,1,0.024],"n":[0.032,0.0155],"h":{"A":-0.95,"R":[[-0.004,-0.001,0.0092,0.0088],[0.003,-0.001,0.0108,0.0096],[0.01,-0.001,0.0098,0.0082],[0.017,-0.0006,0.0084,0.0066],[0.023,-0.001,0.0071,0.0055],[0.027,-0.0016,0.006,0.0048]],"c":1,"ey":0.0085,"eb":[0,0.0072,0.0064],"g":0.65},"e":[0.017,0.0068,[-0.2,0.02,0.98]],"k":{"f":"#ece6dc","l":"#e2dbd0","k":"#4a4440","n":"#4a3f3c","e":"#e9e2d6"},"c":["#f3efe6","#eee8db","#f5f1ea","#ebe3d3","#f1ebe0"],"m":["",[]]};
           /* [sheep] sheep after real breeds (SV): a fleece of wool locks (an ellipsoid pushed out into round bobbles, darker in the crevices between them), slender legs
              with dark hooves on the sand, a woolly neck that pivots inside the chest, a head that flexes at the poll inside its own back, and ears that flick.
@@ -4810,10 +4881,10 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
               er.rotation.z=(c<.05?-.5*Math.sin(c/.05*Math.PI):0)+.05*Math.sin(T*.8+ph);bm.scale.z=1+.012*Math.sin(T*1.7+ph)})};
           /* the herd: three at the trough, one standing by, one in the pasture (and the lambs of SV.m); [x, z, height] of the food, or [x, z] where it stands */
           const sF=(x,z)=>[x,z,sHy(x-sTr.x,z-sTr.z)];
-          [[sF(.484,-.5295),-Math.PI/2+.04,0],[sF(.599,-.5305),-Math.PI/2-.05,1],[sF(.545,-.5085),Math.PI/2+.1,2],[[.33,-.33],.5,3,SV.m[0]],[[-.27,.36,winter?.0135:0],.15,4]].forEach(([F,ry,c,K])=>sheep(F,ry,SV.c[c],K));
+          [[sF(.484,-.5295),-Math.PI/2+.04,0],[sF(.599,-.5305),-Math.PI/2-.05,1],[sF(.545,-.5085),Math.PI/2+.1,2],[[.33,-.33],.5,3,SV.m[0]],[[-.26,.6,winter?.0135:0],-Math.PI/2+.12,4]].forEach(([F,ry,c,K])=>sheep(F,ry,SV.c[c],K));
           if(SV.m[1])SV.m[1].forEach(([x,z,ry,K])=>sheep([x,z],ry,SV.c[0],K));
           /* in winter the pasture's grass is under snow: hay set out where that sheep eats */
-          if(winter){const hp=new THREE.Group();hp.userData.nosnow=1;hp.position.set(-.27,.034,.36);g.add(hp);sMesh(hp,[sHeap(.026,.0145,77)])}}
+          if(winter){const hp=new THREE.Group();hp.userData.nosnow=1;hp.position.set(-.26,.034,.6);g.add(hp);sMesh(hp,[sHeap(.026,.0145,77)])}}
         else{        {const gf=new THREE.Group();gf.position.set(.52,.034,-.52);gf.rotation.y=-.6;g.add(gf);const Y='#e8b64c',P='#8a5a2a';
           part(gf,new THREE.CapsuleGeometry(.052,.1,6,10).rotateZ(Math.PI/2+.2),Y,0,.26,0);legs(gf,Y,[-.055,.055],[-.025,.025],.22,.014);
           const nk=new THREE.Group();nk.position.set(.06,.27,0);gf.add(nk);part(nk,new THREE.CylinderGeometry(.017,.03,.26,10).rotateZ(-.35),Y,.045,.12,0);
@@ -4831,7 +4902,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         {B(.62,.034,.5,'#d9cbb0',.52,0,.5,{},false);add(new THREE.CylinderGeometry(.24,.24,.01,28).scale(1,1,.8),new THREE.MeshStandardMaterial({color:night?'#3a5f9a':'#6fc3e8',roughness:.45}),.52,.07,.5,{},false);
           const dk=[];for(let q=0;q<3;q++){const d=new THREE.Group();d.position.set(.45+q*.08,.075,.45+q*.05);g.add(d);part(d,SPH(.02,8,6).scale(1.3,.8,1),'#ffffff',0,.01,0);part(d,SPH(.012,8,6),'#ffffff',.02,.03,0);part(d,new THREE.ConeGeometry(.005,.015,5).rotateZ(-Math.PI/2),'#ff9f1c',.035,.03,0);dk.push(d)}
           anim.push(t=>dk.forEach((d,q)=>{const a=t*.0004+q*2.1;d.position.x=.52+Math.cos(a)*.13;d.position.z=.5+Math.sin(a)*.1;d.rotation.y=-a}))}
-        tree(-.85,.85,.4);tree(.85,.88,.38);person(-.06,.3,'#ff922b');person(.08,-.1,'#4dabf7',.8);person(.14,.62,'#e86f9a')}
+        tree(.85,.88,.38);person(-.06,.3,'#ff922b');person(.08,-.1,'#4dabf7',.8);person(.14,.62,'#e86f9a')}
       else if(k==='zoo'){/* zoo on 3×3 cells (after a reference sheet): a cream perimeter wall with posts and a wooden rail, entered through an arched gate with a paw badge beside a ticket booth; a paved cross with a round flower bed, benches and lamps in the middle; four enclosures behind low cream walls with rails, each with one big, plainly readable animal or a pair: an elephant by a pool and a teal-roofed shed, a giraffe under an acacia beside a raised feeding hut, a lion lying on a flat rock, penguins on ice rocks in a wide pool */
         const sav=winter?'#eef1f4':'#d9c48a',sand=winter?'#eef1f4':'#e3cf9c',pathC='#e7dcc6',rockC=winter?'#e9ecef':'#a99f92',zq=rng(T.seed^0x200);
         const SM=o=>Object.assign({flatShading:false,roughness:.85},o||{});
