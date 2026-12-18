@@ -1343,17 +1343,29 @@ const bedWinter=mkW('w_viola',({w,d,h,r,P})=>{const {kh,A,B}=wBox(P,r,w,d,h),hf=
     if(!geo){const r=rng(Math.round(len*1000+h*77+d*31)+(fl?5:0)+(style==='round'?11:0)),parts=[],G=['#6cc24a','#74c950','#63b944','#7ccf56'];
       const paint=(g,col,top)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');const c=new THREE.Color(col),n=g.attributes.position.count,ca=new Float32Array(n*3);for(let i=0;i<n;i++){const t=Math.min(1,Math.max(0,g.attributes.position.getY(i)/top)),k=.8+.24*t;ca[i*3]=Math.min(1,c.r*k);ca[i*3+1]=Math.min(1,c.g*k);ca[i*3+2]=Math.min(1,c.b*k)}g.setAttribute('color',new THREE.BufferAttribute(ca,3));parts.push(g.index?g.toNonIndexed():g)};
       const nz=(x,y,z)=>{const v=Math.sin(x*91.7+y*47.3+z*13.1)*43758.5453;return v-Math.floor(v)-.5};
-      if(style==='round'){const n=Math.max(1,Math.round(len/(h*1.2)));for(let q=0;q<n;q++){const rr=Math.min(h*.62,d*.62)*(.9+r()*.2),g=new THREE.IcosahedronGeometry(1,2).scale(len/n*.62,rr*1.05,d*.58).translate(-len/2+(q+.5)*len/n,rr*.95,0);
+      const ELL=[],BOX=[];if(style==='round'){const n=Math.max(1,Math.round(len/(h*1.2)));for(let q=0;q<n;q++){const rr=Math.min(h*.62,d*.62)*(.9+r()*.2),g=new THREE.IcosahedronGeometry(1,2).scale(len/n*.62,rr*1.05,d*.58).translate(-len/2+(q+.5)*len/n,rr*.95,0);ELL.push([-len/2+(q+.5)*len/n,rr*.95,len/n*.62,rr*1.05,d*.58]);
           const P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),e=nz(x,y,z)*.006;P.setXYZ(i,x+e,Math.max(0,y+e),z+e)}paint(g,G[q%G.length],h*1.4)}}
       else{const n=Math.max(1,Math.round(len/Math.max(.09,h*1.3))),sl=len/n,R=Math.min(.016,h*.25,d*.25);
         for(let q=0;q<n;q++){const w=sl-.006,hh=h*(.96+r()*.06),g=new THREE.BoxGeometry(w,hh,d,5,4,4),P=g.attributes.position,hx=w/2-R,hy=hh/2-R,hz=d/2-R;
           for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ix=Math.max(-hx,Math.min(hx,x)),iy=Math.max(-hy,Math.min(hy,y)),iz=Math.max(-hz,Math.min(hz,z)),v=new THREE.Vector3(x-ix,y-iy,z-iz);
             if(v.lengthSq()>1e-9)v.setLength(R);const e=nz(x+q,y,z)*.002;P.setXYZ(i,ix+v.x+e,iy+v.y+e*.6+hh/2,iz+v.z+e)}
-          g.translate(-len/2+(q+.5)*sl,0,0);paint(g,G[(q+Math.floor(r()*2))%G.length],h)}}
+          g.translate(-len/2+(q+.5)*sl,0,0);BOX.push([-len/2+(q+.5)*sl,w,hh,R]);paint(g,G[(q+Math.floor(r()*2))%G.length],h)}}
       if(fl){const pet=new THREE.IcosahedronGeometry(1,0),FC=['#ffffff','#ff9fc2','#ffc2d6','#ffffff'],nf=Math.max(2,Math.round(len*(style==='round'?60:22)));
-        for(let q=0;q<nf;q++){const side=r()<.5?-1:1,x=(r()-.5)*(len-.03),onTop=r()<.45,y=onTop?h+.002:h*(.3+r()*.6),z=onTop?(r()-.5)*(d-.03):side*(d/2+.004),c=FC[q%4];
-          for(let k=0;k<5;k++){const a=k/5*6.283,dx=Math.cos(a)*.009,dy=onTop?0:Math.sin(a)*.009,dz=onTop?Math.sin(a)*.009:0;const g=pet.clone().scale(.0062,.0062,.0062).translate(x+dx,y+dy,z+dz);paint(g,c,1e-6)}
-          const ce=pet.clone().scale(.0045,.0045,.0045).translate(x,y+(onTop?.002:0),z+(onTop?0:side*.002));paint(ce,'#ffd43b',1e-6)}}
+        if(ELL.length){/* [hedgeflower] round bushes: each flower on one bush's surface, facing out, clear of its neighbours and of the ground */const inE=(p,k)=>ELL.some((e,j)=>j!==k&&((p.x-e[0])/(e[2]+.02))**2+((p.y-e[1])/(e[3]+.02))**2+(p.z/(e[4]+.02))**2<1),PTS=[];let made=0;/* .02: a flower's petals reach .015 from its centre, so none touches the next bush */
+        for(let t=0;t<nf*8&&made<nf;t++){const k=Math.floor(r()*ELL.length),[cx,cy,ax,ay,az]=ELL[k],s0=-.15+r()*1.1,el=Math.asin(Math.min(1,s0)),az0=r()*6.283,u=new THREE.Vector3(Math.cos(el)*Math.cos(az0),Math.sin(el),Math.cos(el)*Math.sin(az0));
+          const p=new THREE.Vector3(cx+ax*u.x,cy+ay*u.y,az*u.z);if(p.y<h*.25||inE(p,k)||PTS.some(o=>o.distanceTo(p)<.036))continue;PTS.push(p);/* .036: two flowers (.015 each) never overlap */const nn=new THREE.Vector3(u.x/ax,u.y/ay,u.z/az).normalize();p.addScaledVector(nn,.0035)/* past the bumps of the surface (they reach .003) */;
+          const t1=new THREE.Vector3(0,1,0).cross(nn);if(t1.lengthSq()<1e-6)t1.set(1,0,0);t1.normalize();const t2=nn.clone().cross(t1),c=FC[made%4];made++;
+          for(let k2=0;k2<5;k2++){const a=k2/5*6.283,o=t1.clone().multiplyScalar(Math.cos(a)*.009).addScaledVector(t2,Math.sin(a)*.009);paint(pet.clone().scale(.0062,.0062,.0062).translate(p.x+o.x,p.y+o.y,p.z+o.z),c,1e-6)}
+          paint(pet.clone().scale(.0045,.0045,.0045).translate(p.x+nn.x*.002,p.y+nn.y*.002,p.z+nn.z*.002),'#ffd43b',1e-6)}}
+        else{/* [hedgeflower] block hedges: each flower inside the flat part of one box's top, a long side or one of the row's two end faces, facing out of it, clear of the other flowers */
+          const V=(x,y,z)=>new THREE.Vector3(x,y,z),F=[],PTS=[];let made=0;/* F: faces as [centre, outward normal, half-extent along one axis, along the other] */
+          BOX.forEach(([cx,w,hh,R],q)=>{const ex=Math.max(0,w/2-R-.012),ey=Math.max(0,hh/2-R-.012),ez=Math.max(0,d/2-R-.012);/* .012: a flower's petals reach .015 from its centre, so at most 3 mm onto a box's rounded edge (where it has dropped < .3 mm), never over it */
+            F.push([V(cx,hh,0),V(0,1,0),V(ex,0,0),V(0,0,ez)]);[-1,1].forEach(s=>{F.push([V(cx,hh/2,s*d/2),V(0,0,s),V(ex,0,0),V(0,ey,0)]);if(q===(s<0?0:BOX.length-1))F.push([V(cx+s*w/2,hh/2,0),V(s,0,0),V(0,0,ez),V(0,ey,0)])})});
+          for(let t=0;t<nf*8&&made<nf;t++){const [o,nn,u,v]=F[Math.floor(r()*F.length)],p=o.clone().addScaledVector(u,r()*2-1).addScaledVector(v,r()*2-1);
+            if(PTS.some(o2=>o2.distanceTo(p)<.036))continue;PTS.push(p);/* .036: two flowers (.015 each) never overlap */p.addScaledVector(nn,.003)/* past the bumps of the face (they reach .001) */;
+            const t1=new THREE.Vector3(0,1,0).cross(nn);if(t1.lengthSq()<1e-6)t1.set(1,0,0);t1.normalize();const t2=nn.clone().cross(t1),c=FC[made%4];made++;
+            for(let k2=0;k2<5;k2++){const a=k2/5*6.283,o2=t1.clone().multiplyScalar(Math.cos(a)*.009).addScaledVector(t2,Math.sin(a)*.009);paint(pet.clone().scale(.0062,.0062,.0062).translate(p.x+o2.x,p.y+o2.y,p.z+o2.z),c,1e-6)}
+            paint(pet.clone().scale(.0045,.0045,.0045).translate(p.x+nn.x*.002,p.y+nn.y*.002,p.z+nn.z*.002),'#ffd43b',1e-6)}}}
       geo=BGU.mergeGeometries(parts);geo.computeVertexNormals();HEDGE.set(key,geo)}
     const m=new THREE.Mesh(geo,mat('#ffffff',{vertexColors:true,flatShading:true,roughness:.9}));m.castShadow=true;m.receiveShadow=true;return m};
   /* every winter hedge, dressed alike (案 winterhedge): the shared clipped hedges and bushes (hedgeM0 hands winter over to hedgeW: the same shapes from the same kind of own random sequence)
@@ -2717,7 +2729,7 @@ const dnDraw=(c,x0,ty,z0)=>{const u=c.use;if(!u)return false;if(DNDOOR.has(c)){c
         {const roots=world.children.slice(n0),ps=[],ms=[],inP=o=>{for(let q=o;q;q=q.parent)if(q.userData.person)return true;return false};roots.forEach(r=>{r.updateMatrixWorld(true);r.traverse(o=>{if(o.userData.person)ps.push(o);else if(o.isMesh&&o.visible&&!(o.material&&o.material.transparent)&&!inP(o))ms.push(o)})});
           const rc=new THREE.Raycaster(),w=new THREE.Vector3(),sv=new THREE.Vector3(),dn=new THREE.Vector3(0,-1,0);rc.far=.3;
           /* at night only some of a landmark's windows are lit: about half the lit panes go dark (bulbs, and every light made with lampE, stay on) */
-          if(lit){const wq=rng(T.seed^0x1d^(n0*977)),off=new THREE.MeshStandardMaterial({color:'#2f3640',roughness:.25}),wl=new THREE.Color(winLit);ms.forEach(m=>{const mt=m.material;if(!mt||Array.isArray(mt)||!mt.emissive||mt.emissiveIntensity<.5||!mt.color||mt.name==='lamp'||mt.color.getHex()!==wl.getHex())return;const gt=m.geometry.type;if(gt!=='BoxGeometry'&&gt!=='PlaneGeometry')return;for(let q=m;q;q=q.parent)if(q.userData.allLit)return;/* a subtree marked allLit (the Ferris wheel's cabins) keeps every light on */if(wq()<.5)m.material=off})}
+          if(lit){const wq=rng(T.seed^0x1d^(n0*977)),off=new THREE.MeshStandardMaterial({color:'#2f3640',roughness:.25}),wl=new THREE.Color(winLit);ms.forEach(m=>{const mt=m.material;if(!mt||Array.isArray(mt)||!mt.emissive||mt.emissiveIntensity<.5||!mt.color||mt.name==='lamp'||mt.color.getHex()!==wl.getHex())return;const gt=m.geometry.type;if(gt!=='BoxGeometry'&&gt!=='PlaneGeometry')return;for(let q=m;q;q=q.parent)if(q.userData.allLit)return;/* a subtree marked allLit (the Ferris wheel's cabins) keeps every light on */{const s=m.userData.winSet;if(s?(s.off??=wq()<.5):wq()<.5)m.material=off}})}
           /* no tree stands on a flower bed or a hedge: a tree whose trunk falls on one moves to the nearest clear ground nearby, or is left out */
           {const obs=[],trees=[];roots.forEach(r=>r.traverse(o=>{if(o.userData.hedge||o.userData.bed)obs.push(new THREE.Box3().setFromObject(o));else if(o.userData.tree)trees.push(o)}));
             const bad=(x,z)=>obs.some(b=>x>b.min.x-.06&&x<b.max.x+.06&&z>b.min.z-.06&&z<b.max.z+.06);
@@ -4065,10 +4077,10 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
           const run=(P,Q)=>{const dy=Q[0]-P[0],dz=Q[1]-P[1],L=Math.hypot(dy,dz),th=Math.atan2(-dy,dz),cy=(P[0]+Q[0])/2,cz=(P[1]+Q[1])/2;
             const bt=add(new THREE.BoxGeometry(.19,.016,L+.008),PC.yel,sx,cy,cz,{},true);bt.rotation.x=th;/* [parktrunk] the bed keeps no snow */bt.userData.nosnow=1;[-1,0,1].forEach(e=>{const w=add(new THREE.BoxGeometry(e?.018:.012,.04,L+.008),PC.yel,sx+e*.094,cy+.02*Math.cos(th),cz+.02*Math.sin(th),{},true);w.rotation.x=th})};
           run(C0,C1);run(C1,C2);B(.19,.04,.03,PC.yel,sx,GS,sz+.49)}
-        /* the A-frame swing set */
-        {const wx=.36,wz=-.5,H=.52,hw=.24;[-1,1].forEach(a2=>{rod(wx+a2*hw,GS,wz-.13,wx+a2*hw,H,wz,.013,PC.steel);rod(wx+a2*hw,GS,wz+.13,wx+a2*hw,H,wz,.013,PC.steel)});rod(wx-hw-.02,H,wz,wx+hw+.02,H,wz,.015,PC.steel);
+        /* the A-frame swing set: one seat swings (the blue one); the empty red one only rocks a little in time with it, a quarter swing behind, through the shared top bar (later_list 377) */
+        {/* [swingtree] .06 further along its sand toward the hedge, clear of the trees on either side (a swing keeps a clear area round it) */const wx=.42,wz=-.5,H=.52,hw=.24;[-1,1].forEach(a2=>{rod(wx+a2*hw,GS,wz-.13,wx+a2*hw,H,wz,.013,PC.steel);rod(wx+a2*hw,GS,wz+.13,wx+a2*hw,H,wz,.013,PC.steel)});rod(wx-hw-.02,H,wz,wx+hw+.02,H,wz,.015,PC.steel);
           [[PC.seatR,-.12],[PC.seatB,.12]].forEach(([c,a2],q)=>{const sw=new THREE.Group();sw.position.set(wx+a2,H,wz);g.add(sw);sw.userData.swing=1;[-1,1].forEach(e=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.38,4),mat(PC.chain));r.position.set(e*.055,-.19,0);sw.add(r)});
-            const seat=new THREE.Mesh(new THREE.BoxGeometry(.14,.02,.065),mat(c));seat.position.y=-.38;seat.castShadow=true;sw.add(seat);anim.push(t=>{sw.rotation.x=Math.sin(t*.0022+q*1.9)*(q?.35:.12)})})}
+            const seat=new THREE.Mesh(new THREE.BoxGeometry(.14,.02,.065),mat(c));seat.position.y=-.38;seat.castShadow=true;sw.add(seat);anim.push(q?t=>{sw.rotation.x=Math.sin(t*.0022+1.9)*.35}:t=>{sw.rotation.x=Math.sin(t*.0022+.33)*.02})})}
         /* flower boxes: a white box, green clipped bushes in rows, a blossom on each */
         const fb=[],fbox=(x,z,nx,nz)=>{const w=nx*.058+.03,d=nz*.058+.03;B(w,.04,d,PC.box,x,GL-.004,z);B(w-.024,.006,d-.024,winter?'#eef2f5':'#7a5a3e',x,GL+.036,z,{},false);let q=0;
           {const ex=(nx-1)*.029+.025,ez=(nz-1)*.029+.025;fb.push(ex>=ez?{p:[[x-ex,z],[x+ex,z]],y:GL+.039,w:2*ez,h:.037}:{p:[[x,z-ez],[x,z+ez]],y:GL+.039,w:2*ex,h:.037})};
@@ -4084,7 +4096,7 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         bench(-.6,.4,0,GL);bench(.18,.02,0,GP);bench(.54,.46,0,GS);
         /* round low-poly trees */
         const ptree=(x,z,h,y0=GL)=>{if(winter){const tm=WT.grp(null,Math.abs(Math.round(x*97+z*31)),h*1.2,.35,'park');tm.position.set(x,y0,z);g.add(tm);return}CY(.03,.045,h*.48,7,PC.bark,x,y0-.004,z);const cr=add(new THREE.IcosahedronGeometry(h*.42,1),PC.crown,x,y0+h*.48+h*.3,z,{flatShading:true});cr.scale.y=1.04};
-        ptree(-.7,.66,.46);ptree(-.02,-.72,.46);ptree(.61,-.22,.45,GS);ptree(.7,.66,.46,GS);
+        ptree(-.7,.66,.46);ptree(-.02,-.72,.46);/* [swingtree] on the lawn in front of the swings' sand, not over the swing set */ptree(.55,-.04,.45);ptree(.7,.66,.46,GS);
       }
       else if(k==='stage'){/* open-air music festival: stage with truss roof and LED wall, speaker stacks, light rig, crowd, flags, food stall */
         B(1.92,.03,1.92,winter?'#eef2f6':mix(grass,'#c9b98f',.35),0,0,0,{},false);
@@ -4900,8 +4912,8 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
         }
         /* duck pond with ducks bobbing */
         {B(.62,.034,.5,'#d9cbb0',.52,0,.5,{},false);add(new THREE.CylinderGeometry(.24,.24,.01,28).scale(1,1,.8),new THREE.MeshStandardMaterial({color:night?'#3a5f9a':'#6fc3e8',roughness:.45}),.52,.07,.5,{},false);
-          const dk=[];for(let q=0;q<3;q++){const d=new THREE.Group();d.position.set(.45+q*.08,.075,.45+q*.05);g.add(d);part(d,SPH(.02,8,6).scale(1.3,.8,1),'#ffffff',0,.01,0);part(d,SPH(.012,8,6),'#ffffff',.02,.03,0);part(d,new THREE.ConeGeometry(.005,.015,5).rotateZ(-Math.PI/2),'#ff9f1c',.035,.03,0);dk.push(d)}
-          anim.push(t=>dk.forEach((d,q)=>{const a=t*.0004+q*2.1;d.position.x=.52+Math.cos(a)*.13;d.position.z=.5+Math.sin(a)*.1;d.rotation.y=-a}))}
+          /* [ducks] cute white farm ducks (アヒル) in the town's toy style: picture-book style: a rounder body with a small upturned tail, a short neck, a big head, a flat bill and no wing shapes. A duck's origin is on the water (the pond's top, y .075): about a third of the body is under it */const W='#fbfaf5',O='#f39a2e',dkEye=(nk,r,x,y)=>[-1,1].forEach(e=>part(nk,SPH(.0021,8,6),'#1b1b1b',x+r*.55,y+r*.36,e*r*.75)),dk=[];for(let q=0;q<3;q++){const d=new THREE.Group();d.position.set(.4+q*.12,.075,.42+q*.09);g.add(d);const nk=new THREE.Group();d.add(nk);part(d,SPH(.024).scale(1.45,.8,.95),W,0,.005,0);part(d,SPH(.011).scale(1.4,.6,.8),W,-.033,.015,0).rotation.z=-.7;nk.position.set(.021,.016,0);part(nk,new THREE.CapsuleGeometry(.0085,.012,4,12),W,.002,.009,0).rotation.z=-.2;part(nk,SPH(.0145),W,.006,.027,0);part(nk,SPH(.0075).scale(1.55,.42,1.05),O,.022,.024,0).rotation.z=-.08;dkEye(nk,.0145,.006,.027);d.userData.duck=1;d.userData.nk=nk;dk.push(d)}
+          /* [ducks] each duck paddles on its own: to a spot inside the pond (clear of the others; a duck about to bump another picks a new spot instead), turning toward it as it goes, then rests a while and picks another; resting, it now and then dips its bill into the water or turns its head back to preen */const st=dk.map((d,q)=>({x:d.position.x,z:d.position.z,h:q*2.1,tx:0,tz:0,w:q*1.3,lt:0,k:0,av:0,sp:0})),pick=s=>{for(let n=0;n<12;n++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*.14;s.tx=.52+Math.cos(a)*r;s.tz=.5+Math.sin(a)*r*.8;if(st.every(o=>o===s||Math.hypot(o.tx-s.tx,o.tz-s.tz)>.12&&Math.hypot(o.x-s.tx,o.z-s.tz)>.1))break}};st.forEach(pick);anim.push(t=>dk.forEach((d,q)=>{const s=st[q],dt=s.lt?Math.min(.1,(t-s.lt)/1000):0;s.lt=t;/* turning and speed both ease: the turn rate builds up and dies away (a capped, eased yaw rate), so a duck swings round in a smooth arc instead of snapping to its new course */let vt=0,at=0;if(s.w>0)s.w-=dt;else{const dx=s.tx-s.x,dz=s.tz-s.z,dl=Math.hypot(dx,dz);if(dl<.008){pick(s);s.w=3*(.5+Math.random())}else{const dh=((Math.atan2(-dz,dx)-s.h+Math.PI)%6.283+6.283)%6.283-Math.PI,cx=Math.cos(s.h),cz=-Math.sin(s.h);at=Math.max(-.7,Math.min(.7,dh*1.4));if(st.some(o=>o!==s&&Math.hypot(o.x-s.x,o.z-s.z)<.11&&(o.x-s.x)*cx+(o.z-s.z)*cz>0))pick(s);else vt=.022*Math.max(.15,Math.cos(dh))*Math.min(1,dl/.03)}}s.av+=(at-s.av)*Math.min(1,dt*1.6);s.h+=s.av*dt;s.sp+=(vt-s.sp)*Math.min(1,dt*1.2);s.x+=Math.cos(s.h)*s.sp*dt;s.z-=Math.sin(s.h)*s.sp*dt;st.forEach(o=>{if(o===s)return;const ex=s.x-o.x,ez=s.z-o.z,l=Math.hypot(ex,ez);if(l>0&&l<.095){const m=Math.min(.02,(.095-l)*dt*4)/l;s.x+=ex*m;s.z+=ez*m}});{const ex=(s.x-.52)/.18,ez=(s.z-.5)/.135,l=Math.hypot(ex,ez);if(l>1){s.x=.52+ex/l*.18;s.z=.5+ez/l*.135}}const b=s.w>0?Math.max(0,Math.sin(t*.0011+q*2.3))**3:0;s.k+=(b-s.k)*Math.min(1,dt*3);const nk=d.userData.nk;if(q%2)nk.rotation.set(0,2.3*s.k,-0.6*s.k);else nk.rotation.set(0,0,-1.15*s.k);d.position.set(s.x,.075+Math.sin(t*.0025+q*2)*.0012,s.z);d.rotation.y=s.h}))}
         tree(.85,.88,.38);person(-.06,.3,'#ff922b');person(.08,-.1,'#4dabf7',.8);person(.14,.62,'#e86f9a')}
       else if(k==='zoo'){/* zoo on 3×3 cells (after a reference sheet): a cream perimeter wall with posts and a wooden rail, entered through an arched gate with a paw badge beside a ticket booth; a paved cross with a round flower bed, benches and lamps in the middle; four enclosures behind low cream walls with rails, each with one big, plainly readable animal or a pair: an elephant by a pool and a teal-roofed shed, a giraffe under an acacia beside a raised feeding hut, a lion lying on a flat rock, penguins on ice rocks in a wide pool */
         const sav=winter?'#eef1f4':'#d9c48a',sand=winter?'#eef1f4':'#e3cf9c',pathC='#e7dcc6',rockC=winter?'#e9ecef':'#a99f92',zq=rng(T.seed^0x200);
@@ -5121,12 +5133,14 @@ diffuseColor.rgb=mix(D<0.?uw2:uWet,wc,sheet);diffuseColor.a=max(max(max(sheet*(.
             under=(r0,r1,uf,R,c,rad,hip)=>{const f=r=>hip?Math.min(rfC(r,R),rfU(r+.0055,r-.0055,R)):rfU(r,uf(r),R),y0=f(r0),y1=f(r1);let dn=.003+rad;for(let k=1;k<8;k++){const r=r0+(r1-r0)*k/8,yl=y0+(y1-y0)*k/8;dn=Math.max(dn,yl-f(r)+.003+rad)}return [y0-dn,y1-dn]};
           let rbP=0,RP=0;
           for(let t=0;t<5;t++){const w=PG.w0-(PG.w0-PG.w4)*t/4,hb=PG.h[t],R=(w+.2)/2;let yb=y;
-            if(t){/* the floor (縁) on the roof below, half-size e, its underside just inside that roof's surface, its top clear of it; a railing (高欄) round it: rails along x a little higher than along z, so no faces meet */
+            if(t){/* the floor (縁) on the roof below, half-size e, its underside just inside that roof's surface, its top clear of it; a railing (高欄) round it, after the crossed-corner railings (組高欄) of old pagodas: the top rail (架木) laid on the posts (束), the middle rail (平桁) from post to post;
+               rails along x a little higher than along z, so where they cross at the corners no faces meet */
               const e=w/2+.03;let top=rfM(w/2,RP)+.008;for(let k=0;k<=6;k++)top=Math.max(top,rfC(w/2-.01+(e-w/2+.01)*k/6,RP)+.005);
               const sb=rbP+rfM(e,RP)-.003;yb=rbP+top;bx(2*e,yb-sb,2*e,PG.floor,px,sb,pz);
-              const ri=e-.008;[-1,1].forEach(s=>{bx(2*e-.004,.005,.005,PG.rail,px,yb+.021,pz+s*ri);bx(2*e-.004,.004,.004,PG.rail,px,yb+.008,pz+s*ri);
-                bx(.005,.005,2*ri,PG.rail,px+s*ri,yb+.016,pz);bx(.004,.004,2*ri,PG.rail,px+s*ri,yb+.002,pz);
-                [-e/2,0,e/2].forEach(u=>{bx(.01,.033,.01,PG.rail,px+u,yb-.003,pz+s*ri);bx(.01,.033,.01,PG.rail,px+s*ri,yb-.003,pz+u)})})}
+              const ri=e-.008,pw=.006,P=[-e/2,0,e/2],bar=(s,q,u0,u1,h,d,y0)=>q?bx(d,h,u1-u0,PG.rail,px+s*ri,y0,pz+(u0+u1)/2):bx(u1-u0,h,d,PG.rail,px+(u0+u1)/2,y0,pz+s*ri),
+                side=(s,q,a,yT,yL)=>{bar(s,q,-a,a,.005,.008,yb+yT);const C=[-a,...P.flatMap(u=>[u-pw/2,u+pw/2]),a];for(let i=0;i<C.length;i+=2)bar(s,q,C[i],C[i+1],.004,.004,yb+yL);
+                  P.forEach(u=>bar(s,q,u-pw/2,u+pw/2,yT+.003,pw,yb-.003))};
+              [-1,1].forEach(s=>{side(s,0,e-.002,.021,.008);side(s,1,ri,.016,.002)})}
             /* the walls, pillars at the corners and either side of the middle bay (into the floor and the head beam), a framed door in the middle bay and lattice windows (連子窓) in the side bays */
             B(w,hb,w,PG.wall,px,yb,pz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>bx(.016,hb+.006,.016,PG.pil,px+a*w/2,yb-.003,pz+b*w/2));
             const dh=hb*.72;for(let s=0;s<4;s++){const a=s*Math.PI/2,sn=Math.sin(a),cs=Math.cos(a),P=(o,u)=>[px+sn*o+cs*u,pz+cs*o-sn*u];
@@ -6201,9 +6215,9 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
            so the door, its steps and lamps and the window above are under the sails. The door opens onto the mill's own paved lot (it stands in the middle of a 2×2 plaza), so the ground in front of it is always clear. */
         const RW=Math.atan2(-T.wind[0],-T.wind[1]),wx=Math.sin(RW),wz=Math.cos(RW),TILT=8*Math.PI/180,WOOD='#4a3426',WOOD2='#6b4a33';
         /* a box built in the cap's frame, turned to the wind and moved into the town */
-        const Bf=(wd,ht,dp,u,h,w,c)=>{const g=new THREE.BoxGeometry(wd,ht,dp).translate(u,h+ht/2,w);g.rotateY(RW);g.translate(x,y,z);put(g,c,{})};
-        /* the eight-sided base, tower and cap are turned with it, a corner to the door, so the door's surround sits on the wall as before */const oct=(rt,rb,h,y0,c)=>put(TR(new THREE.CylinderGeometry(rt,rb,h,8),x,y0+h/2,z,RW),c);oct(.4,.46,.1,y,'#b5aa98');oct(.27,.4,1.25,y+.1,'#f1e3cb');cone(.36,.42,8,x,y+1.35,z,'#9b3d2e',{},RW);
-        box(.24,.32,.06,x+wx*.4,y+.1,z+wz*.4,'#efe2c8',{},RW);doorW(x+wx*.43,y+.1,z+wz*.43,RW,{w:.14,h:.26,steps:.1,so:.03,col:'#6b4a33',trim:'#efe2c8'});box(.12,.14,.03,x+wx*.33,y+.72,z+wz*.33,'#5f789a',{},RW);/* [millwin] the small window up the tower stays dark at night: no one is up there */
+        const Bf=(wd,ht,dp,u,h,w,c,o={})=>{const g=new THREE.BoxGeometry(wd,ht,dp).translate(u,h+ht/2,w);g.rotateY(RW);g.translate(x,y,z);put(g,c,o)};
+        /* the eight-sided base and tower are turned with it, a flat face to the door, so the door's slab, its hood and the window above sit flat on the wall */const oct=(rt,rb,h,y0,c)=>put(TR(new THREE.CylinderGeometry(rt,rb,h,8),x,y0+h/2,z,RW+Math.PI/8),c);oct(.4,.46,.1,y,'#b5aa98');oct(.27,.4,1.25,y+.1,'#f1e3cb');cone(.36,.42,8,x,y+1.35,z,'#9b3d2e',{},RW);
+        /* [milldoor] the entrance, in the cap's frame: a wall slab .25 wide (narrower than the flat face it stands on) from just above the ground (its foot is in the base) to the hood, its back (.33) sunk into the tower's flat face, its face at .40; on it a white casing (額縁) with the door leaf set in it, a lamp each side and a hood whose back is sunk into the wall too. The sill is at .12 */{const SL=.12,F=.4,dc=WOOD2,cw='#fbf7ee';Bf(.25,SL+.32,F-.33,0,.01,(F+.33)/2,'#efe2c8');Bf(.14,.26,.015,0,SL,F+.0075,dc);[-1,1].forEach(e=>Bf(.05,.08,.006,e*.035,SL+.03,F+.018,mix(dc,'#ffffff',.13)));Bf(.1,.08,.006,0,SL+.15,F+.018,lit?winLit:mix(glass,'#ffffff',.15),lit?emis:{roughness:.2});Bf(.005,.084,.008,0,SL+.148,F+.022,dc);Bf(.1,.005,.003,0,SL+.1875,F+.0225,dc);Bf(.014,.014,.014,.05,SL+.115,F+.022,'#d8b45a',{metalness:.6,roughness:.3});[-1,1].forEach(e=>Bf(.02,SL+.26-(SL+.04),.025,e*.08,SL+.04,F+.0125,cw));Bf(.2,.025,.025,0,SL+.26,F+.0125,cw);[-1,1].forEach(e=>{Bf(.028,.045,.028,e*.107,SL+.15,F+.014,'#34343a');Bf(.02,.032,.022,e*.107,SL+.157,F+.025,lit?winLit:'#f3e7c4',lit?lampE:{})});Bf(.26,.025,F+.09-.32,0,SL+.32,(F+.09+.32)/2,'#efe2c8');Bf(.27,.012,F+.095-.312,0,SL+.345,(F+.095+.312)/2,shade(dc,.1));/* the casing stands on two plinth blocks on the landing */[-1,1].forEach(e=>Bf(.026,.04,.035,e*.083,SL,F+.0135,cw));/* a stone landing (踊り場) wider than the door, its back sunk into the tower and base, with a capstone overhanging it a little; two steps as wide as the slab go down from it */Bf(.36,.095,F+.125-.315,0,0,(F+.125+.315)/2,'#bdb6a8');Bf(.38,.025,F+.135-.315,0,.095,(F+.135+.315)/2,'#d8d2c6');[[.08,F+.125,F+.19],[.04,F+.19,F+.255]].forEach(([hh,w0,w1],i)=>Bf(.25,hh,w1-w0,0,0,(w0+w1)/2,mix('#d8d2c6','#ffffff',i%2?0:.12)))}box(.12,.14,.03,x+wx*.308,y+.72,z+wz*.308,'#5f789a',{},RW);/* [millwin] the small window up the tower stays dark at night: no one is up there */
         Bf(.17,.13,.30,0,1.335,.23,WOOD2);/* head block: rests on the tower top and runs out under the eave to .38 */
         Bf(.19,.02,.32,0,1.465,.23,WOOD);/* its lid */
         const hub=new THREE.Group();hub.position.set(x+wx*.5,y+1.41,z+wz*.5);hub.rotation.set(-TILT,RW,0,'YXZ');const rot=new THREE.Group();hub.add(rot);
@@ -6296,27 +6310,39 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
             [-1,1].forEach(e=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.011*sc,.012*sc,.05*sc,6),lg);l.position.set(e*.014*sc,.025*sc,0);l.castShadow=true;p.add(l)});
             const b=new THREE.Mesh(new THREE.CapsuleGeometry(.033*sc,.045*sc,3,8),mat(col));b.position.y=.085*sc;const h=new THREE.Mesh(SPH(.032*sc,10,8),mat('#f1c9a5'));h.position.y=.168*sc;b.castShadow=h.castShadow=true;p.add(b,h);g.add(p);return p};
           const wall='#f7f7f4',trim='#ebece8',cor='#e4e1d8',pave='#e9e6df',kerb='#f2f0eb',
-            winC=lit?winLit:'#6fb3e2',winO=lit?emis:{roughness:.1,metalness:.1}/* glass: glossy (<.12), so the snow never settles on it */,
+            winC=lit?winLit:glass/* the town's glass, as on the houses and flats */,winO=lit?emis:{roughness:.1,metalness:.1}/* glass: glossy (<.12), so the snow never settles on it */,
             lawn=(px,pz)=>lawnAt(x+px*Math.cos(face)+pz*Math.sin(face),z-px*Math.sin(face)+pz*Math.cos(face))/* the planters' grass: the ground's own colour there */,crown=T.season==='秋'?'#d9883a':'#5fae5a';
           /* ---------- building parts ---------- */
-          /* a row of windows on one face. f: {ax:'z'|'x', at, s:+1|-1}; a0..a1 the span along the face */
-          const winRow=(f,a0,a1,yb,fh,o={})=>{const ww=o.ww||.085,wh=o.wh||fh*.56,pitch=o.pitch||.13,n=Math.max(1,Math.round((a1-a0)/pitch)),sp=(a1-a0)/n,y=yb+(o.sill??fh*.24);
-            for(let i=0;i<n;i++){const c=a0+(i+.5)*sp;if(o.skip&&o.skip(c))continue;
-              if(f.ax==='z'){B(ww,wh,.012,winC,c,y,f.at+f.s*.003,winO,false);B(ww+.018,.012,.026,trim,c,y-.012,f.at+f.s*.008,{},false);if(o.mull)B(.006,wh-.004,.004,'#ffffff',c,y+.002,f.at+f.s*.0105,{},false)}
-              else{B(.012,wh,ww,winC,f.at+f.s*.003,y,c,winO,false);B(.026,.012,ww+.018,trim,f.at+f.s*.008,y-.012,c,{},false);if(o.mull)B(.004,wh-.004,.006,'#ffffff',f.at+f.s*.0105,y+.002,c,{},false)}}};
+          /* the windows: one spacing (WP), one pane height (WH) and one sill height (WS) on every face and floor of both blocks; the bays of a face are centred on it,
+             so every face of the main block and the council wing has the same panes. Frames in the town's aluminium (as on the flats' sashes). f: {ax:'z'|'x', at, s:+1|-1}; a0..a1 the span along the face */
+          const WP=.11,WH=.094,WS=.08/* the sill: the first floor's band clears the canopy's roof, the ground floor's the hedges */,AL='#c9ccd0',
+            fb=(f,w,h,dd,c,a,y,d,o={})=>f.ax==='z'?B(w,h,dd,c,a,y,f.at+f.s*d,o,false):B(dd,h,w,c,f.at+f.s*d,y,a,o,false)/* a box on the face: w along it, dd out of it, its centre d out from the wall */,
+            wgl=f=>lit&&!(f.ax==='z'&&f.s>0)?[glass,{roughness:.1,metalness:.1}]:[winC,winO]/* after dark only the front's rooms are lit: the sides and back keep the town's dark glass */,
+            FP=.3,FN=2/* fewer windows: a bay every FP, FN panes in it, a pier of wall between the bays */,
+            wbays=(a0,a1,skip,gx)=>{const lo=a0+(FN*WP+.01)/2,hi=a1-(FN*WP+.01)/2/* bay centres that keep a window and its jambs on the face */,n=Math.floor((hi-lo)/FP+1e-6)+1,
+              c0=gx==null?(lo+hi)/2-(n-1)/2*FP:gx+Math.ceil((lo-gx)/FP-1e-6)*FP/* centred on the face, or on the grid through gx */,out=[];
+              for(let i=0;c0+i*FP<=hi+1e-6;i++)for(let j=0;j<FN;j++)out.push(c0+i*FP+(j-(FN-1)/2)*WP);return out.filter(c=>!(skip&&skip(c)))};
+          /* 連窓: the bays next to each other make one band of glass in an aluminium frame (head, sill, jambs), a mullion between every two panes, a flashing sill under it; a thin white sun-shading eave (庇) over the band */
+          const winRow=(f,a0,a1,yb,fh,o={})=>{const y=yb+WS,[gc,go]=wgl(f),runs=[];wbays(a0,a1,o.skip,f.ax==='z'?o.gx:null).forEach(c=>{const r=runs[runs.length-1];if(r&&c-r[1]<WP*1.5)r[1]=c;else runs.push([c,c])});
+            runs.forEach(([p,q])=>{const l=p-WP/2,r=q+WP/2,w=r-l,m=(l+r)/2,nb=Math.round(w/WP);
+              {const ws=nb<=2?{}:null/* a band of two panes is one room: at night its two panes are lit together or dark together */;for(let i=0;i<nb;i++){const p=fb(f,WP,WH,.007,gc,l+(i+.5)*WP,y,.0005,go)/* a pane per bay, so at night each room's light is its own */;if(ws)p.userData.winSet=ws}}fb(f,w+.02,.01,.009,AL,m,y+WH,.0045);fb(f,w+.02,.01,.009,AL,m,y-.01,.0045);[l-.005,r+.005].forEach(a=>fb(f,.01,WH,.009,AL,a,y,.0045));
+              for(let i=1;i<nb;i++)fb(f,.006,WH+.006,.004,AL,l+i*WP,y-.003,.0045);fb(f,w+.03,.006,.016,trim,m,y-.016,.008);fb(f,w+.04,.008,.034,cor,m,y+WH+.01,.017)/* the eave sits on the head */})};
           /* a white block of nf storeys with rows of windows on its sides (noFace leaves a side bare); skip(f,face,c) leaves a window out */
           const block=(x0,x1,z0,z1,y0,nf,fh,o={})=>{const H=nf*fh;B(x1-x0,H,z1-z0,wall,(x0+x1)/2,y0,(z0+z1)/2);B(x1-x0+.04,.035,z1-z0+.04,cor,(x0+x1)/2,y0+H,(z0+z1)/2);
-            for(let f=0;f<nf;f++){const yb=y0+f*fh,sk=face=>c=>o.skip?o.skip(f,face,c):false,wo=Object.assign({},o.win||{},{skip:null}),no=o.noFace||[];
-              if(!no.includes('f'))winRow({ax:'z',at:z1,s:1},x0+.03,x1-.03,yb,fh,Object.assign({},wo,{skip:sk('f')}));
-              if(!no.includes('b'))winRow({ax:'z',at:z0,s:-1},x0+.03,x1-.03,yb,fh,Object.assign({},wo,{skip:sk('b')}));
-              if(!no.includes('l'))winRow({ax:'x',at:x0,s:-1},z0+.05,z1-.05,yb,fh,Object.assign({},wo,{skip:sk('l')}));
-              if(!no.includes('r'))winRow({ax:'x',at:x1,s:1},z0+.05,z1-.05,yb,fh,Object.assign({},wo,{skip:sk('r')}));
+            for(let f=0;f<nf;f++){const yb=y0+f*fh,sk=face=>c=>o.skip?o.skip(f,face,c):false,no=o.noFace||[];
+              if(!no.includes('f'))winRow({ax:'z',at:z1,s:1},x0+.03,x1-.03,yb,fh,{skip:sk('f'),gx:o.gx});
+              if(!no.includes('b'))winRow({ax:'z',at:z0,s:-1},x0+.03,x1-.03,yb,fh,{skip:sk('b'),gx:o.gx});
+              if(!no.includes('l'))winRow({ax:'x',at:x0,s:-1},z0+.05,z1-.05,yb,fh,{skip:sk('l')});
+              if(!no.includes('r'))winRow({ax:'x',at:x1,s:1},z0+.05,z1-.05,yb,fh,{skip:sk('r')});
               if(f)B(x1-x0+.012,.014,.022,trim,(x0+x1)/2,yb-.007,z1+.004,{},false)}
             return y0+H+.035};
           /* rooftop plant room: a box with a louvre band */
           const penthouse=(px,pz,w,d,y0,h=.11)=>{B(w,h,d,'#eceeef',px,y0,pz);B(w+.02,.016,d+.02,cor,px,y0+h,pz);for(let i=0;i<4;i++)B(w*.6,.006,.006,'#c9ccd0',px,y0+h*.35+i*.016,pz+d/2+.003,{},false)};
-          /* glass entrance doors in a frame */
-          const doors=(cx,zf,w,h)=>{B(w,h-.004,.012,winC,cx,.035,zf+.003,winO,false);const n=Math.round(w/.08);for(let u=0;u<=n;u++)B(.01,h,.018,'#f4f4f2',cx-w/2+u*w/n,.035,zf+.0075,{},false);B(w+.02,.018,.024,'#f4f4f2',cx,.035+h,zf+.0075,{},false)};
+          /* the entrance: a glazed windbreak porch (風除室) under the canopy - aluminium corner posts, glass sides and a flat roof - with the town's automatic sliding doors
+             (autoDoor, as at the hospital and the school) in its front between two fixed glass side lights; it stands on the entrance step */
+          const doors=(cx,zf,w,h)=>{const D=.1,VW=w+.07,dw=w-.04,y0=.035,fz=zf+D-.008,sw=VW/2-.014-(dw+.03)/2,pg=lit?winLit:'#c4dde8',po=lit?emis:{roughness:.05,metalness:.3}/* the doors' own glass */;autoDoor(B,dw,h-.02,cx,y0,fz);
+            [-1,1].forEach(e=>{B(.014,h,.014,AL,cx+e*(VW/2-.007),y0,zf+D-.007);B(.006,h,D-.014,pg,cx+e*(VW/2-.007),y0,zf+(D-.014)/2,po,false);B(sw,h,.006,pg,cx+e*(VW/2-.014-sw/2),y0,fz,po,false)});
+            B(VW+.01,.014,D+.005,AL,cx,y0+h,zf+(D+.005)/2)};
           /* the national flag on a pole, its red disc on both faces */
           const flag=(fx,fz,fy,L=.5)=>{add(new THREE.CylinderGeometry(.006,.009,L,6),'#c8ccd1',fx,fy+L/2,fz);add(new THREE.SphereGeometry(.011,8,6),'#d6b24a',fx,fy+L+.005,fz);
             /* flags are taken down at sunset: at night only the bare pole stands (in the evening it still flies) */if(night)return;
@@ -6324,7 +6350,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
             [.0035,-.0035].forEach(o=>{const d=new THREE.Mesh(new THREE.CircleGeometry(.028,24),mat('#d23b3b',{side:THREE.DoubleSide}));d.position.set(0,0,o);fl.add(d)});
             const ph=fx*7,wy=windYaw(pv);anim.push(t=>{pv.rotation.y=wy+Math.sin(t*.003+ph)*.12})};
           /* ---------- forecourt parts ---------- */
-          const planterHedge=(x0,x1,pz,d=.09)=>{const L=x1-x0;B(L,.05,d,kerb,(x0+x1)/2,.02,pz);const m=hedgeM(L-.012,.065,d-.014);m.position.set((x0+x1)/2,.07,pz);g.add(m)};
+          const planterHedge=(x0,x1,pz,d=.09,lo=false)=>{const L=x1-x0,kh=lo?.018:.05/* lo: a low hedge in front of the building, under its ground-floor sill */;B(L,kh,d,kerb,(x0+x1)/2,.02,pz);const m=hedgeM(L-.012,lo?.04:.065,d-.014);m.position.set((x0+x1)/2,.02+kh,pz);g.add(m)};
           const ptree=(px,pz,h=.42,sq=.2)=>{B(sq,.04,sq,kerb,px,.02,pz);B(sq-.04,.042,sq-.04,lawn(px,pz),px,.02,pz,{},false);const tm=treeM(crown,hash('hall'+px+pz)%997,h);if(tm){tm.position.set(px,.062,pz);g.add(tm)}};
           const ltreeAt=(px,pz,py,h)=>{const tm=treeM(crown,hash('ha'+px+pz)%997,h);if(tm){tm.position.set(px,py,pz);g.add(tm)}};
           const bench=(px,pz,ry,py=.02)=>{const b=benchG(g,px,py,pz,ry);const M=(w,h,d,c,x2,y2,z2)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x2,y2+h/2,z2);m.castShadow=true;m.receiveShadow=true;b.add(m)};
@@ -6355,8 +6381,8 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           /* the word drawn soft on a canvas (the warm halo behind the letters at night, the thin shadow by day) */
           const softTex=(txt,w,h,lh,track,blur,col)=>{const s=600/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);const t=c.getContext('2d');t.filter=`blur(${blur}px)`;t.fillStyle=col;t.textAlign='center';t.textBaseline='middle';t.font=HALLF.replace('$',Math.round(lh*s*.9));
             const ch=[...txt],step=lh*s*(1+track);ch.forEach((q,i)=>t.fillText(q,c.width/2+(i-(ch.length-1)/2)*step,c.height/2+lh*s*.05));const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx};
-          /* channel letters on a fascia (front face at fz, centre fx,fy): standing .004 off the face, with a thin soft shadow by day and a warm halo on the wall behind them at night */
-          const fasciaLetters=(fx,fy,fz,lh,col,track=.28)=>{const w=word('市役所',lh,.007,col,track);w.userData.mount=1;w.userData.nosnow=1;/* the thin letters keep no snow (it would only speckle them) */w.position.set(fx,fy,fz+.004);g.add(w);const W=lh*(3+2*track)+lh*.8,H=lh*1.8;
+          /* channel letters on a fascia (front face at fz, centre fx,fy): fixed to the face, with a thin soft shadow by day and a warm halo on the wall behind them at night */
+          const fasciaLetters=(fx,fy,fz,lh,col,track=.28)=>{const w=word('市役所',lh,.007,col,track);w.userData.mount=1;w.userData.nosnow=1;/* the thin letters keep no snow (it would only speckle them) */w.position.set(fx,fy,fz-.001)/* set 1 mm into the fascia: no gap behind them at any angle */;g.add(w);const W=lh*(3+2*track)+lh*.8,H=lh*1.8;
             const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),lit?new THREE.MeshBasicMaterial({map:softTex('市役所',W,H,lh,track,7,'#ffd9a0'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.95})
               :new THREE.MeshBasicMaterial({map:softTex('市役所',W,H,lh,track,3,'rgba(40,30,20,.32)'),transparent:true,depthWrite:false}));
             if(lit)m.position.set(fx,fy,fz+.0015);else m.position.set(fx+lh*.04,fy-lh*.06,fz+.0012);g.add(m)};
@@ -6364,14 +6390,13 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           B(2,.02,2,pave,0,0,0,{roughness:.95},false);for(let u=-8;u<=8;u++){if(u*.11>.29)continue;/* joints in the paving (not under the car park) */B(.004,.001,1.96,'#dcd8cf',u*.11,.02,0,{},false);B(1.27,.001,.004,'#dcd8cf',-.98+.635,.02,u*.11,{},false)}
           const FH=.2,X0=-.92,X1=.2,Z0=-.9,Z1=-.34,EX=-.08,EW=.26,W0=X1,W1=.92,WZ0=-.86,WZ1=-.4;
           /* ---- main block: three storeys; the ground floor is left open where the entrance is, and the right end above the wing has windows on the top floor only ---- */
-          const top=block(X0,X1,Z0,Z1,.02,3,FH,{skip:(f,fc,c)=>(fc==='f'&&f===0&&Math.abs(c-EX)<EW/2+.07)||(fc==='f'&&f===1&&Math.abs(c-EX)<.29)||(fc==='r'&&f<2),win:{mull:true}});
+          const top=block(X0,X1,Z0,Z1,.02,3,FH,{skip:(f,fc,c)=>(fc==='f'&&f===0&&Math.abs(c-EX)<EW/2+.07)||(fc==='r'&&f<2),gx:EX/* fewer: the front's and back's bays on a grid through the entrance */});
           penthouse(-.46,-.64,.36,.24,top);
-          winRow({ax:'x',at:X1,s:1},Z0+.05,Z1-.05,.02+2*FH,FH,{mull:true});
-          /* ---- wing (council chamber): two storeys of tall windows; the national flag on its roof ---- */
-          const wTop=block(W0,W1,WZ0,WZ1,.02,2,FH,{noFace:['l'],win:{ww:.07,wh:FH*.7,sill:FH*.15,pitch:.115}});
+          /* ---- wing (council chamber): two storeys with the same windows as the main block; the national flag on its roof ---- */
+          const wTop=block(W0,W1,WZ0,WZ1,.02,2,FH,{noFace:['l']});
           flag(.66,-.7,wTop,.48);
           /* ---- entrance: porte-cochère, a canopy on two square columns over the glass doors, the name on its fascia ---- */
-          const CW=.46,CD=.38,CH=.3;
+          const CW=.46,CD=.38,CH=.245/* its roof (top .28) under the first floor's sill, its soffit 4 mm into the porch's roof */;
           B(CW+.04,.015,.22,'#ecebe6',EX,.02,Z1+.11);B(CW,.035,CD,'#f6f6f3',EX,CH,Z1+CD/2);B(CW+.012,.1,.03,'#fbfbf9',EX,CH-.045,Z1+CD-.008);
           [-1,1].forEach(e=>B(.05,CH-.065,.05,'#f9f9f7',EX+e*(CW/2-.045),.02,Z1+CD-.05));
           if(lit){const sp=new THREE.Sprite(glowMat);sp.position.set(EX,CH-.03,Z1+CD*.5);sp.scale.setScalar(.3);g.add(sp)}
@@ -6383,7 +6408,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
             for(let q=Z1+.26;q<.98;q+=.08)wk.push(B(DX1-DX0-.01,.0008,.004,SETT[1],EX,.023,q,{},false));if(SETTC)wk.forEach(m=>{m.userData.nosnow=1})}
           asph(PX0,PX1,PZ0,.9888);/* [walkmat] the driveway's kerbs carried on into the car park, in line with them and as high (their ends .5 mm apart) */[[.94,PZ0+.005],[.596,.895]].forEach(([k0,z0])=>B(.024,.029,.986-z0,'#dcdcd8',k0+.012,.015,(z0+.986)/2,{},false))/* to the plot's edge, where the street's driveway into it starts */;
           bays(PX0+.02,PX1-.02,PZ0+.01,PZ0+.37,4,['#e0453c','#3a78d6','#f4f4f4','']);
-          planterHedge(PX0-.02,PX1-.01,WZ1+.06,.07);
+          planterHedge(PX0-.02,PX1-.01,WZ1+.06,.07,true);
           /* the car park's front: a hedged planter on the asphalt, left of its way in from the street (x .62-.94) */{const p0=PX0,p1=.59,L=p1-p0;B(L,.049,.07,kerb,(p0+p1)/2,.021,.93);const m=hedgeM(L-.012,.065,.056);m.position.set((p0+p1)/2,.07,.93);g.add(m)}
           /* the strip between the drive and the car park: a raised bed (kerb, then the grass on top) */
           {const sx0=DX1+.02,sx1=PX0-.02,cx=(sx0+sx1)/2;B(sx1-sx0,.03,.5,kerb,cx,.02,.36);B(sx1-sx0-.03,.004,.47,lawn(cx,.36),cx,.05,.36,{},false);
@@ -6391,7 +6416,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           /* ---- forecourt: the plaza left of the drive ---- */
           {const L1=DX0-.03,fx=-.6;fountain(fx,.3,.14);
             ptree(-.84,-.095);ptree(-.84,.7);
-            planterHedge(-.92,-.56,.9);planterHedge(-.935,Math.min(DX0-.04,EX-(CW+.04)/2-.012),Z1+.08);
+            planterHedge(-.92,-.56,.9);planterHedge(-.935,Math.min(DX0-.04,EX-(CW+.04)/2-.012),Z1+.08,.09,true);
             bench(fx,.6,Math.PI);bench(-.58,-.08,0);glamp(L1-.02,.36);glamp(L1-.02,.78);glamp(-.93,.32);glamp(.983,.62)/* [walkmat] past the car park's kerb */}
           /* ---- people ---- */
           person(EX-.04,.42,'#e07a5f',.8,Math.PI,.023);person(-.4,.68,'#3d78b0',.8,.4);person(EX+.06,Z1+.28,'#d9a14a',.78,Math.PI,.023);person(-.36,.05,'#7a8a9a',.78,-.6);/* on the plaza, not the car park */
@@ -6431,15 +6456,15 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
             for(let s=0;s<4;s++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.022-s*.004,.018-s*.004,.03,10,1,true).rotateZ(Math.PI/2),mat(s%2?'#ffffff':'#ff5a2a',{side:THREE.DoubleSide}));m.position.x=.018+s*.03;ws.add(m)}
             const wy=windYaw(ws);anim.push(t=>{ws.rotation.y=wy+Math.sin(t*.0007)*.12;ws.rotation.z=-.12+Math.sin(t*.003)*.05})}/* points downwind */
           /* deep flat entrance canopy on two square columns */
-          {/* the canopy deep and wide, over the entrance apron and the head of the walk; its columns at its outer corners, clear of the walk */const cz0=tf,cz1=tf+.42,cw=.72,ccx=-.36;B(cw,.045,cz1-cz0,slab,ccx,.29,(cz0+cz1)/2);B(cw,.012,cz1-cz0-.02,'#e3e7ea',ccx,.282,(cz0+cz1)/2,{},false);[-.65,-.07].forEach(px=>B(.045,.254,.045,slab,px,.036,cz1-.04))/* standing on the apron */;
+          {/* the canopy deep and wide, over the entrance apron and the head of the walk; its columns at its outer corners, clear of the walk */const cz0=tf,cz1=tf+.42,cw=.72,ccx=-.36;B(cw,.045,cz1-cz0,slab,ccx,.29,(cz0+cz1)/2);B(cw-.006/* 3 mm in from the canopy's ends, so their end faces never share a plane */,.012,cz1-cz0-.02,'#e3e7ea',ccx,.282,(cz0+cz1)/2,{},false);[-.65,-.07].forEach(px=>B(.045,.254,.045,slab,px,.036,cz1-.04))/* standing on the apron */;
             if(lit)[-.56,-.36,-.16].forEach(px=>{B(.05,.004,.05,winLit,px,.278,(cz0+cz1)/2,lampE,false);pl2(px,(cz0+cz1)/2,.6)})}
           /* potted shrubs by the door */
           /* on the entrance apron (top .036) */[-.62,-.22].forEach(px=>{CYL(.025,.02,.045,'#d9d4ca',px,.036,tf+.06);add(new THREE.SphereGeometry(.035,10,8),hedgeT,px,.106,tf+.06,{flatShading:false})});
           /* -- outpatient wing: two storeys, glass curtain wall with white fins, sign above, plant on the roof -- */
           const OX0=.04,OX1=.93/* clear of the low side wall (x .95-.98) */,OZ=-.55,OD=.56,of=OZ+OD/2,OH=2*FH+.04,ow=OX1-OX0,oc=(OX0+OX1)/2;
           B(ow,OH,OD,wall,oc,.02,OZ);B(ow+.03,.04,OD+.03,'#e1e5e8',oc,OH+.02,OZ);
-          {const n=8,pw=(ow-.1)/n;for(let i=0;i<n;i++)for(let f=0;f<2;f++)pane(pw-.006,FH*.78,OX0+.05+(i+.5)*pw,.04+f*FH,of+.006);
-            for(let i=0;i<=n;i++)B(.022,OH-.1,.035,slab,OX0+.05+i*pw,.03,of+.015,{},false);B(ow-.06,.03,.04,slab,oc,.02+FH,of+.014,{},false)}
+          {const n=8,pw=(ow-.1)/n;for(let i=0;i<n;i++)for(let f=0;f<2;f++){if(i===n-1&&!f){if(lit)wr();continue}/* the 救急入口's wall bay (below) */pane(pw-.006,FH*.78,OX0+.05+(i+.5)*pw,.04+f*FH,of+.006)}
+            for(let i=0;i<=n;i++){const x=OX0+.05+i*pw;/* each fin runs the full height: up the cornice's face to 3 mm under the roof edge; the ones behind the sign board end hidden inside it */B(.022,Math.abs(x-oc)<.19?OH-.025:OH+.027,.035,slab,x,.03,of+.015,{},false)}B(ow-.06,.03,.04,slab,oc,.02+FH,of+.014,{},false)}
           /* the sign board stands proud of the fins (their fronts end inside it), the sign 4 mm before the board */const sg=sign('病院','#2a9d84','#ffffff',.34,.085);sg.position.set(oc,OH-.03,of+.04);B(.38,.104,.034,'#ffffff',oc,OH-.085,of+.019,{},false);
           B(.22,.12,.18,'#e4e6e9',oc+.18,OH+.06,OZ-.05);B(.1,.06,.08,'#cfd3d8',oc-.25,OH+.06,OZ+.05);
           /* side windows of the wing */
@@ -6466,7 +6491,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
             B(.04,.02,PE-.89,kb,.30,.02,(.89+PE)/2);{B(.38,.04,.11,kb,.51,.02,.945);const m=hedgeM(.36,.06,.07);m.position.set(.51,.05,.945);g.add(m)}
             /* the ambulance lane, kerbed off the car park (and on its right across a forecourt), to the 救急入口 at the wing's right end */
             B(.04,.02,PE+.26,kb,.72,.02,(PE-.26)/2);if(FD)B(.04,.02,FD,kb,.94,.02,PZ+FD/2);
-            B(.15,.197,.012,'#d23b3b',.83,.023,of+.038);B(.12,.167,.006,gl,.83,.023,of+.047,go,false)/* standing on the asphalt */;{const es=sign('救急入口','#d23b3b','#ffffff',.16,.04);es.position.set(.83,.27,of+.052)}};
+            {/* the 救急入口: a solid wall bay at the wing's right end, the red-framed doors on it (standing on the asphalt), the sign on a red board above */const ex0=OX0+.05+7*(ow-.1)/8/* from the middle of the last fin but one */,ex1=OX1-.0025,xc=(ex0+ex1)/2,ER='#d23b3b';B(ex1-ex0,.2585,.049,wall,xc,.0165,of+.0155)/* its back 9 mm into the wing (clear of the backs of the panes, the fins and the floor band), its side 2.5 mm in from the wing's, its foot 4 mm into the ground */;[-1,1].forEach(e=>B(.015,.18,.01,ER,xc+e*.0575,.023,of+.045,{},false));B(.13,.015,.01,ER,xc,.203,of+.045,{},false);B(.1,.18,.004,gl,xc,.023,of+.044,go,false);B(.14,.035,.004,ER,xc,.2275,of+.042,{},false);{const es=sign('救急入口',ER,'#ffffff',.14,.035);es.position.set(xc,.245,of+.0465)}}};
           const amb=new THREE.Group();amb.position.set(.83,.023,-.054)/* in its own bay, on the asphalt (its rear bumper 4 mm clear of the door's glass) at the 救急入口, nose to the street */;g.add(amb);const AM=(w,h,d,cl,px,py,pz,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(cl,o));m.position.set(px,py+h/2,pz);m.castShadow=true;amb.add(m);return m},AG=(geo,cl,o)=>{const m=new THREE.Mesh(geo,mat(cl,o));m.castShadow=true;amb.add(m);return m};
           /* [ambulance] shared parts. The body is its side outline (z,y) drawn once and pushed across the width, with square wheel arches cut in it; the wheels stand on the ground in the arches, touching the chassis between them.
              Every flat part (windows, stripes, lamps, lettering boards) touches the body face it is on and sits beside, never on top of, any other flat part of that face, so no two faces lie in one plane; lettering is 3 mm off the face. */
@@ -7710,7 +7735,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       an_penguin:{t:'コウテイペンギンの親子',l:['氷の上でくらす、ペンギンの親子です。','おとなのペンギンが、ふわふわの子どもに顔を近づけて、なかよくしています。']},
       an_horse:{t:'ウマ',l:['牧場の、ウマです。','栗毛や茶色、クリーム色のウマが、しっぽをふりながら草を食べています。']},
       an_sheep:{t:'ヒツジ',l:['もこもこの毛の、ヒツジです。','頭を下げて、のんびり草を食べています。']},
-      an_duck:{t:'アヒル',l:['牧場の池でくらす、白いアヒルです。','池のなかを、くるくるとまわるように泳いでいます。']},
+      an_duck:{t:'アヒル',l:['牧場の池でくらす、白いアヒルです。','池のあちこちへのんびり泳いでは、ひと休み。ときどき水にくちばしを入れたり、羽をつくろったりしています。']},
       crane:{t:'タワークレーン',l:['工事中のビルの上に立つ、タワークレーンです。','床の板をひとつずつつり上げては、いちばん上の階へそっと下ろしています。',['lit','夜は、うでの先の赤いランプが点滅しています。']]},
       /* [10] the parts of the new district and the city hall's fountain (a tap tells them apart by where it lands) */
       nt_tower:{t:'できたばかりのビル',l:['完成したばかりの、ぴかぴかの高いビル。','上の階の窓からは、町じゅうと遠くの海や山まで見わたせそうです。']},
@@ -7755,7 +7780,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       fall:{t:'滝',l:[['edgefall','川の水が、島のふちからそのまま空へ落ちていく滝です。'],['edgefall','落ちた水は、島の下で白い霧になって消えていきます。'],
         ['!edgefall','丘の上の池からあふれた水が、ガラスのように流れ落ちる滝です。'],['!edgefall','落ちるほど白いすじになって、滝つぼへと注いでいます。'],['!edgefall&冬','冬のきびしい寒さで、滝はすっかり凍りついています。']]},
       /* [b4] 8's cards rewritten where a season, the time of day or a fixed colour word did not hold (no elephant on the farm; frozen water in winter) */
-      farm:{t:'ふれあい牧場',l:[['!冬','ウマやヒツジが頭を下げて、のんびり草を食べている牧場です。'],['冬','雪の牧場で、ウマやヒツジがのんびり過ごしています。'],'赤い大きな納屋があって、池ではアヒルがくるくると泳いでいます。']},
+      farm:{t:'ふれあい牧場',l:[['!冬','ウマやヒツジが頭を下げて、のんびり草を食べている牧場です。'],['冬','雪の牧場で、ウマやヒツジがのんびり過ごしています。'],'赤い大きな納屋があって、池ではアヒルがのんびり泳いでいます。']},
       river:{t:'川',l:[['!冬&!lit','澄んだ水が、町をゆったりと横切って流れています。'],['dusk&!冬','夕暮れの川が、町をゆったりと横切って流れています。'],['night&!冬','夜の川は、暗く静かに、町を横切って流れています。'],['冬','冬の川は、うすく氷がはって、白っぽく光っています。'],'石積みの岸にそって歩けば、橋のかかったところで向こう岸へわたれます。']},
       lake:{t:'湖',l:[['!冬','桟橋につながれたボートが、小さくゆれている湖です。'],['冬','冬の湖は、いちめんに氷がはっています。'],'岸をめぐる小道には、湖を向いたベンチが置かれています。']},
       pond:{t:'池',l:['飛び石と雪見灯籠のある、日本庭園の池です。',['!冬','のぞきこむと、水の下をコイがゆったり泳いでいます。'],['冬','冬は池に氷がはって、コイたちは氷の下で春を待っています。']]},
@@ -7877,7 +7902,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
       if(k==='hall'){const l=top.worldToLocal(i.point.clone());if(Math.abs(l.x+.6)<.17&&Math.abs(l.z-.3)<.17&&l.y<.3)return ['hall_fountain',null]}
       if(!A||!A.isGroup||A.userData.person||A.userData.tree)return null;const P=A.position;
       if(k==='zoo'&&!T.fx.has('small'))return A.userData.y0===undefined?null:[P.x<0?(P.z<0?'an_elephant':'an_lion'):P.z<0?'an_giraffe':'an_penguin',A];
-      if(k==='zoo'){const n={};A.traverse(m=>{if(m.isMesh)n[m.geometry.type]=(n[m.geometry.type]||0)+1});return n.ConeGeometry?['an_duck',A]:n.CapsuleGeometry?['an_horse',A]:n.SphereGeometry>=8?['an_sheep',A]:null}
+      if(k==='zoo'){const n={};A.traverse(m=>{if(m.isMesh)n[m.geometry.type]=(n[m.geometry.type]||0)+1});return A.userData.duck?['an_duck',A]:n.CapsuleGeometry?['an_horse',A]:n.SphereGeometry>=8?['an_sheep',A]:null}
       if(k==='newtown')return ['crane',A];
       if(k==='hospital'&&P.distanceTo(AMB)<.02)return ['car_ambulance',null];
       return null}
@@ -8025,8 +8050,8 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
     const rxSm=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b),rxBump=(a,u0,u1,d0,d1)=>rxSm(u0,u1,a)*(1-rxSm(d0,d1,a));
     const rxWL=v=>world.worldToLocal(v.clone()),rxWP=o=>world.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
     const rxGone=m=>{m.parent&&m.parent.remove(m);m.dispose();m.material.dispose()};/* an instanced mesh of ours (its geometry is shared, kept) */
-    /* ブランコ: the park's swing set (two seats on one bar) or a 児童公園's: both seats of the set near the tap swing up high and settle back */
-    function rxSwing(lp){const S=[];world.traverse(o=>{if(o.userData.swing&&o.visible){const p=rxWP(o);if(Math.hypot(p.x-lp.x,p.z-lp.z)<(o.userData.swing===1?.42:.2)&&lp.y>p.y-.6)S.push(o)}});
+    /* ブランコ: the park's swing set (two seats on one bar) or a 児童公園's: only the seat nearest the tap swings up high and settles back; the other goes on as it was (later_list 377) */
+    function rxSwing(lp){let S=[],bd=1e9;world.traverse(o=>{if(o.userData.swing&&o.visible){const p=rxWP(o),d=Math.hypot(p.x-lp.x,p.z-lp.z);if(d<(o.userData.swing===1?.42:.2)&&lp.y>p.y-.6&&d<bd){bd=d;S=[o]}}});
       S.forEach(o=>rxGo(o,()=>{const s=rxSpring(o.userData.swing===1?2.2:3,1.3);return {f:dt=>{const on=s.step(dt);rx(o,'rotation','x',on?s.x:0);return on},s,end:()=>rx(o,'rotation','x',0)}},e=>e.s.kick(o.userData.swing===1?.85:.95)));return S}
     /* 船: the boat rolls and pitches and settles; three rings of ripples spread on the water round it */
     const RXRG=new THREE.RingGeometry(.9,1,40).rotateX(-Math.PI/2);
@@ -8214,7 +8239,7 @@ const TCL=(t,x,xAt)=>{const v=xAt(t+120)-x;if(Math.abs(v)>1e-5)TCL.dir=v>0?1:-1;
           rx(g,'position','x',dx*r*E);rx(g,'position','z',dz*r*E);const ya=Math.atan2(-dz,dx)-(g.rotation.y-off(g,'rotationy'));rx(g,'rotation','y',Math.atan2(Math.sin(ya),Math.cos(ya))*Math.min(1,E*1.6));return a<3.9},
         end(){rx(g,'position','x',0);rx(g,'position','z',0);rx(g,'rotation','y',0)}}),(e,n)=>{e.t0=n})});rxRings(lp,.12);return K}
     /* アヒル: the ducks of the farm's pond swim away from the touch, then drift back */
-    function rxDucks(top,i){const D=top.children.filter(o=>o.isGroup&&o.children.length<=4&&o.children.some(m=>m.geometry&&m.geometry.type==='ConeGeometry')&&o.position.y<.12);if(!D.length)return null;const l=top.worldToLocal(i.point.clone());
+    function rxDucks(top,i){const D=top.children.filter(o=>o.userData.duck);if(!D.length)return null;const l=top.worldToLocal(i.point.clone());
       D.forEach(d=>{const dx=d.position.x-l.x,dz=d.position.z-l.z,L=Math.hypot(dx,dz)||1,s=.1/L;rxCh(d,3.6,[[d,'position','x',a=>dx*s*rxBump(a,0,.7,1.6,3.4)],[d,'position','z',a=>dz*s*rxBump(a,0,.7,1.6,3.4)]])});return D}
     /* 空の鳥: the birds scatter out from the touch, then come back to their way */
     function rxBirds(lp){const B=[];world.traverse(o=>{if(o.userData.bird&&o.visible)B.push(o)});B.forEach((b,k)=>{const p=rxWP(b),dx=p.x-lp.x,dz=p.z-lp.z,L=Math.hypot(dx,dz)||1,s=Math.min(.7,.35+.2/L)/L,d=k*.04;
