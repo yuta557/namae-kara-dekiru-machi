@@ -62,7 +62,8 @@ def patch(t):
 
 def evening(t, v):
     """the evening's last scene (review: 「夕方はナチュラルに配色が嫌かも」: the orange ground against the town's violet sky).
-    1: the town's own violet sky, deeper at the top, the words in cream; 2: the picture's whole orange-to-pink sky behind the town, the words as they were"""
+    1: the town's own violet sky, deeper at the top, the words in cream; 2: the picture's whole orange-to-pink sky behind the town, the words as they were;
+    3: the user's own mock-up, its colours as measured: salmon orange down to pale apricot, a dark brown title with no shadow, a terracotta line on an ivory label"""
     def r(a, b):
         nonlocal t
         if t.count(a) != 1: sys.exit('evening anchor x%d: %s' % (t.count(a), a[:70]))
@@ -72,9 +73,12 @@ def evening(t, v):
           "  const te=S.T.time==='夕方'?{...th,tt:{top:['62,52,124'],ink:'#fff6e6',sh:['rgba(34,20,66,.5)',14,4]}}:th;/* an evening: the town's own violet sky, deeper, and cream words */\n"
           "  if(s>=e0){R3.nocl=F.length?2:1;L.sky(te.tt&&te.tt.top?`rgb(${te.tt.top[0]})`:te.sky[0],")
         r("c.globalAlpha=svE((s-e0-.1)/.35);svTitle(c,S,th);", "c.globalAlpha=svE((s-e0-.1)/.35);svTitle(c,S,te);")
-    if v == 2:
+    if v == 3:
+        r("  if(s>=e0){R3.nocl=F.length?2:1;", "  const ev=S.T.time==='夕方',te=ev?{...th,sky:['#faa171','#fdca8f','#fcdcb4']/* a little deeper than they come out: the glow lifts them */,lb:['#fef2dd','#c56b51'],tt:{...th.tt,ink:'#683f34',sh:null}}:th;/* an evening: salmon orange down to pale apricot, the title in dark brown, the label ivory and terracotta */\n  if(s>=e0){R3.nocl=F.length?2:1;")
+        r("c.globalAlpha=svE((s-e0-.1)/.35);svTitle(c,S,th);", "c.globalAlpha=svE((s-e0-.1)/.35);svTitle(c,S,te);")
+    if v >= 2:
         r("L.sky(th.tt&&th.tt.top?`rgb(${th.tt.top[0]})`:th.sky[0],svE((s-e0-.1)/.35),560/1350)",
-          "S.T.time==='夕方'?L.sky(th.sky,F.length?1:svE((s-e0-.1)/.35),1)/* an evening: the picture's whole sky */:L.sky(th.tt&&th.tt.top?`rgb(${th.tt.top[0]})`:th.sky[0],svE((s-e0-.1)/.35),560/1350)")
+          ("ev?L.sky(te.sky," if v == 3 else "S.T.time==='夕方'?L.sky(th.sky,") + "F.length?1:svE((s-e0-.1)/.35),1)/* an evening: the picture's whole sky */:L.sky(th.tt&&th.tt.top?`rgb(${th.tt.top[0]})`:th.sky[0],svE((s-e0-.1)/.35),560/1350)")
         r("let sk=null;L.sky=(col,a,y)=>{if(!sk){", "let sk=null;L.sky=(col,a,y)=>{if(!sk){const all=Array.isArray(col);/* three colours: the whole sky, at the top, .55 and the bottom */")
         r("uL:{value:+bloom.enabled},", "uL:{value:+bloom.enabled},uF:{value:+all},")
         r("uniform float uA,uY,uL;", "uniform float uA,uY,uL,uF;")
@@ -83,9 +87,10 @@ def evening(t, v):
         r("const t=i/12,a=t<.72?.96-.16*t/.72:.8*(1-t)/.28,k=Math.max(.02,Math.min(1,(1-t)/.28)),",
           "const t=i/12,a=all?1:t<.72?.96-.16*t/.72:.8*(1-t)/.28,k=all?1:Math.max(.02,Math.min(1,(1-t)/.28)),c=sr((all?new THREE.Color(col[t<.55?0:1]).convertLinearToSRGB().lerp(new THREE.Color(col[t<.55?1:2]).convertLinearToSRGB(),t<.55?t/.55:(t-.55)/.45).convertSRGBToLinear():C).toArray()),")
         r(",c=sr(C.toArray());", ";")
+        if v == 3: t = t.replace("t<.55?0:1", "t<.35?0:1").replace("t<.55?1:2", "t<.35?1:2").replace("t<.55?t/.55:(t-.55)/.45", "t<.35?t/.35:(t-.35)/.65").replace("at the top, .55 and the bottom", "at the top, .35 and the bottom")
     return t
 
-ap = argparse.ArgumentParser(); ap.add_argument('--src', required=True); ap.add_argument('-o'); ap.add_argument('--evening', type=int, default=0, choices=[0, 1, 2]); ap.add_argument('--check', action='store_true')
+ap = argparse.ArgumentParser(); ap.add_argument('--src', required=True); ap.add_argument('-o'); ap.add_argument('--evening', type=int, default=0, choices=[0, 1, 2, 3]); ap.add_argument('--check', action='store_true')
 a = ap.parse_args(); out = evening(patch(open(a.src, encoding='utf8').read()), a.evening)
 if a.check: print('ok')
 else:
